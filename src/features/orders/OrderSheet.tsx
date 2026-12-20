@@ -67,6 +67,7 @@ export function OrderSheet({ id, onClose }: { id: string | null; onClose: () => 
                 </ul>
                 <dl className="tnum mt-3 space-y-1 text-sm">
                   <div className="flex justify-between"><dt className="text-muted-foreground">{t('o.orders.subtotal')}</dt><dd>{formatMoney(o.subtotal)}</dd></div>
+                  {o.discount > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">{t('o.orders.discount')}</dt><dd>−{formatMoney(o.discount)}</dd></div>}
                   {o.delivery_fee > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">{t('o.orders.deliveryFee')}</dt><dd>{formatMoney(o.delivery_fee)}</dd></div>}
                   <div className="flex justify-between text-base font-semibold"><dt>{t('o.orders.total')}</dt><dd>{formatMoney(o.total)}</dd></div>
                 </dl>

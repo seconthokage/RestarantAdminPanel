@@ -1,8 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useMyRestaurant, useRestaurantId, useRestMutation } from '@/features/restaurant/hooks'
-import { useDemoStore } from '@/services/demo/store'
-import { playOrderBeep, STORE_KEY, subscribeRealtime } from '@/lib/realtime'
+import { playOrderBeep, subscribeRealtime } from '@/lib/realtime'
 import { ordersApi } from '@/services'
 import type { OrderListParams, StaffOrderInput, TableInput } from '@/services/types'
 import type { OrderStatus, TableStatus } from '@/types/db'
@@ -55,9 +54,8 @@ export function useNewOrdersBadge(enabled: boolean) {
 }
 
 /**
- * Demo realtime: keeps this restaurant's order/table queries fresh when ANOTHER tab (or the public site) changes the shared demo store.
+ * Keeps this restaurant's order/table queries fresh when someone else (staff or a guest) changes them.
  * Tenant filter: events of other restaurants are ignored. Unsubscribes on unmount.
- * Phase 6: replaced by a Supabase Realtime channel filtered by restaurant_id.
  */
 export function useRealtimeOrders(restaurantId: string, enabled = true) {
   const qc = useQueryClient()
@@ -71,18 +69,10 @@ export function useRealtimeOrders(restaurantId: string, enabled = true) {
       if (what === 'orders') void qc.invalidateQueries({ queryKey: ['rest', restaurantId, 'dashboard'] })
     }
     const off = subscribeRealtime(restaurantId, (e, remote) => {
-      if (remote) void useDemoStore.persist.rehydrate()
       refresh(e.type)
       if (e.type === 'orders') refresh('tables')
       if (remote && e.created && soundRef.current) playOrderBeep()
     })
-    const onStorage = (ev: StorageEvent) => {
-      if (ev.key !== STORE_KEY) return
-      void useDemoStore.persist.rehydrate()
-      refresh('orders')
-      refresh('tables')
-    }
-    window.addEventListener('storage', onStorage)
-    return () => { off(); window.removeEventListener('storage', onStorage) }
+    return off
   }, [qc, restaurantId, enabled])
 }

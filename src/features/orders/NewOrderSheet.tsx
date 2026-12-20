@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
+import { useMenu } from '@/features/customer/hooks'
+import { bestPromotion } from '@/features/promotions/policy'
 import { useCategories, useMyRestaurant, useProducts } from '@/features/restaurant/hooks'
 import { useT } from '@/hooks/useT'
 import { useCreateStaffOrder, useTables } from './hooks'
@@ -40,6 +42,9 @@ export function NewOrderSheet({ open, onClose }: { open: boolean; onClose: () =>
   const subtotal = lines.reduce((n, p) => n + p.price * qty[p.id], 0)
   const delivery = type === 'delivery' && restaurant?.delivery
   const fee = delivery ? restaurant.delivery.fee : 0
+  // Preview only (running promotions via the public menu: staff need no promotions.manage); the server recomputes the real discount.
+  const promotions = useMenu(restaurant?.slug).data?.promotions ?? []
+  const discount = bestPromotion(promotions, { subtotal, type })?.discount ?? 0
   const deliveryOff = type === 'delivery' && restaurant && !restaurant.delivery.enabled
 
   const err = {
@@ -148,9 +153,10 @@ export function NewOrderSheet({ open, onClose }: { open: boolean; onClose: () =>
         </div>
         <SheetFooter>
           <dl className="tnum mr-auto space-y-0.5 text-sm">
+            {discount > 0 && <div className="flex gap-2 text-muted-foreground"><dt>{t('o.orders.discount')}</dt><dd>−{formatMoney(discount)}</dd></div>}
             {fee > 0 && <div className="flex gap-2 text-muted-foreground"><dt>{t('o.orders.deliveryFee')}</dt><dd>{formatMoney(fee)}</dd></div>}
             {show(err.min) && restaurant && <p className="text-destructive" role="alert">{t('o.v.minOrder', { amount: formatMoney(restaurant.delivery.min_order) })}</p>}
-            <div className="flex gap-2 text-base font-semibold"><dt>{t('o.orders.total')}</dt><dd>{formatMoney(subtotal + fee)}</dd></div>
+            <div className="flex gap-2 text-base font-semibold"><dt>{t('o.orders.total')}</dt><dd>{formatMoney(subtotal - discount + fee)}</dd></div>
           </dl>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="button" disabled={create.isPending} onClick={submit}>{t('o.orders.submit')}</Button>

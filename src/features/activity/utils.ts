@@ -7,6 +7,7 @@ export const ACTIVITY_ACTIONS = [
   'admin.invitation_revoked', 'admin.invitation_resent', 'admin.invitation_accepted', 'admin.suspended', 'admin.reactivated', 'admin.permissions_updated', 'admin.membership_removed',
   'category.created', 'category.updated', 'category.deleted', 'category.reordered', 'product.created', 'product.updated', 'product.deleted',
   'order.created', 'order.status_changed', 'table.created', 'table.updated', 'table.deleted', 'table.status_changed', 'restaurant.updated', 'restaurant.branding_updated', 'restaurant.image_uploaded', 'restaurant.image_deleted', 'settings.image_uploaded', 'settings.image_deleted',
+  'promotion.created', 'promotion.updated', 'promotion.deleted',
 ] as const
 
 export const activityLabelKey = (action: string): TKey | null =>

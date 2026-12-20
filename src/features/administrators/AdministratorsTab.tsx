@@ -67,7 +67,7 @@ export function AdministratorsTab() {
         pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
         actions={(r) => manageable(r) ? (
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-lg hover:bg-white/5" aria-label={t('sa.table.rowActions', { name: r.full_name })}>
+            <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label={t('sa.table.rowActions', { name: r.full_name })}>
               <MoreHorizontal className="size-4" aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

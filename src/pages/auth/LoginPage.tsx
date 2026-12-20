@@ -2,6 +2,9 @@ import { ChefHat, Crown, HandPlatter, ShieldCheck, Store, type LucideIcon } from
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useT } from '@/hooks/useT'
 import type { TKey } from '@/lib/i18n'
+import { safeNext as safeNextPath } from '@/features/auth/routing'
+import { SupabaseLogin } from '@/features/auth/SupabaseLogin'
+import { isDemoMode } from '@/services/mode'
 import { useSession, type DemoKind } from '@/stores/session'
 
 const choices: { kind: DemoKind; icon: LucideIcon; title: TKey; desc: TKey; to: string }[] = [
@@ -12,14 +15,14 @@ const choices: { kind: DemoKind; icon: LucideIcon; title: TKey; desc: TKey; to: 
   { kind: 'kitchen_staff', icon: ChefHat, title: 'auth.asKitchen', desc: 'auth.asKitchenDesc', to: '/kitchen' },
 ]
 
-export default function LoginPage() {
+function DemoLogin() {
   const { t } = useT()
   const nav = useNavigate()
   const [params] = useSearchParams()
   const signInAsDemo = useSession((s) => s.signInAsDemo)
   const suspended = params.get('reason') === 'suspended'
   const next = params.get('next')
-  const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : null
+  const safeNext = safeNextPath(next)
 
   const go = (kind: DemoKind, to: string) => {
     signInAsDemo(kind)
@@ -34,7 +37,7 @@ export default function LoginPage() {
       <p className="text-sm text-muted-foreground">{t('auth.demoNotice')}</p>
       <div className="flex flex-col gap-2">
         {choices.map((c) => (
-          <button key={c.kind} type="button" onClick={() => go(c.kind, c.to)} className="flex items-center gap-3 rounded-lg border p-3 text-left hover:bg-white/5">
+          <button key={c.kind} type="button" onClick={() => go(c.kind, c.to)} className="flex items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted"><c.icon className="size-4" aria-hidden /></span>
             <span className="flex flex-col">
               <span className="text-sm font-semibold">{t(c.title)}</span>
@@ -50,3 +53,7 @@ export default function LoginPage() {
     </div>
   )
 }
+
+// Chosen once at module level: demo = role picker, supabase = real email + password sign-in.
+const LoginPage = isDemoMode ? DemoLogin : SupabaseLogin
+export default LoginPage

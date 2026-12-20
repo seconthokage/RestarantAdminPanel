@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, SearchX } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, SearchX } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -56,7 +56,7 @@ export function DataTable<T>({
   if (isLoading || !rows) {
     return (
       <>
-        <div className="hidden overflow-hidden rounded-xl border md:block" aria-busy="true">
+        <div className="hidden overflow-hidden rounded-xl border bg-card md:block" aria-busy="true">
           <div className="flex gap-4 border-b p-3">
             {columns.map((c) => <Skeleton key={c.key} className="h-4 flex-1" />)}
           </div>
@@ -110,7 +110,7 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="hidden rounded-xl border md:block">
+      <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -127,7 +127,7 @@ export function DataTable<T>({
                   </TableHead>
                 )
               })}
-              {actions && <TableHead className="w-10"><span className="sr-only">{t('sa.table.actions')}</span></TableHead>}
+              {(actions || onRowClick) && <TableHead className="w-px"><span className="sr-only">{t('sa.table.actions')}</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -141,7 +141,7 @@ export function DataTable<T>({
                 onKeyDown={onRowClick ? (e) => onKey(e, row) : undefined}
               >
                 {columns.map((c) => <TableCell key={c.key} className={c.className}>{c.cell(row)}</TableCell>)}
-                {actions && <TableCell onClick={(e) => e.stopPropagation()}>{actions(row)}</TableCell>}
+                {actions ? <TableCell onClick={(e) => e.stopPropagation()}>{actions(row)}</TableCell> : onRowClick && <TableCell className="w-px text-muted-foreground"><ChevronRight className="size-4" aria-hidden /></TableCell>}
               </TableRow>
             ))}
           </TableBody>

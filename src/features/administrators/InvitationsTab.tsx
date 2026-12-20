@@ -52,7 +52,7 @@ export function InvitationsTab() {
         pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
         actions={(i) => i.status === 'pending' && actor && canInviteRole(actor, i.role, i.restaurant_id) ? (
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-lg hover:bg-white/5" aria-label={t('sa.table.rowActions', { name: i.email })}>
+            <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label={t('sa.table.rowActions', { name: i.email })}>
               <MoreHorizontal className="size-4" aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

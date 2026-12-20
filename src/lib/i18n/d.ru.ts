@@ -1,0 +1,47 @@
+import type { dUz } from './d.uz'
+import type { Dict } from './types'
+
+export const dRu: Dict<typeof dUz> = {
+  theme: { label: 'Тема', dark: 'Тёмная', light: 'Светлая' },
+  home: {
+    heroText: 'Выберите ресторан, добавьте блюда в корзину и следите за заказом прямо здесь.',
+    browse: 'Смотреть рестораны',
+    openCount: 'Сейчас открыто: {n}',
+    stepsTitle: 'Заказ в три шага',
+    step1: 'Выберите',
+    step2: 'Закажите',
+    step3: 'Следите',
+    decor: 'Блюда',
+    seeMenu: 'Смотреть меню',
+  },
+  rest: { dishes: 'Блюд: {n}', unavailable: 'Пока нет', inCart: 'В корзине: {n}' },
+  live: 'Онлайн',
+  sa: {
+    attention: 'Требует внимания',
+    allClear: 'Сейчас ничего не требует решения',
+    reviewNow: 'Рассмотреть заявки',
+    waitingApps: 'Заявок на рассмотрении: {n}',
+    suspendedNote: 'Приостановлено ресторанов: {n}',
+    growth: 'Рост',
+    atAGlance: 'Платформа с первого взгляда',
+    plans: 'Структура подписок',
+    thisMonth: 'Этот месяц',
+  },
+  shift: {
+    now: 'Текущая смена',
+    activeOrders: 'Активные заказы',
+    nothingActive: 'Сейчас нет активных заказов',
+    nothingActiveText: 'Новые заказы появятся здесь сразу после поступления.',
+    openOrders: 'Перейти к заказам',
+    tables: 'Столы',
+    tablesBusy: 'Занято {occupied} из {total}',
+    revenueToday: 'Выручка за сегодня',
+    done: 'Выполнено',
+    queue: 'В очереди',
+    cooking: 'Готовится',
+    revenueTrend: 'Динамика выручки',
+    summary: 'Сегодня',
+  },
+  rep: { headline: 'Итог за выбранный период', topShare: 'Самое продаваемое блюдо', ofRevenue: '{n}% выручки' },
+  kitchen: { total: 'Всего заказов: {n}' },
+}

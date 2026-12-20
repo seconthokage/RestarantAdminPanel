@@ -38,7 +38,7 @@ export default function NotificationsPage() {
       <ul className="divide-y rounded-xl border">
         {list.map((n) => (
           <li key={n.id}>
-            <button type="button" onClick={() => open(n)} className="flex w-full items-start gap-3 p-3 text-left hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none">
+            <button type="button" onClick={() => open(n)} className="flex w-full items-start gap-3 p-3 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
               <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.read_at ? 'bg-transparent' : 'bg-info')} aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className={cn('block text-sm', n.read_at ? 'text-muted-foreground' : 'font-semibold')}>

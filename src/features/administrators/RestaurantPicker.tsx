@@ -28,7 +28,7 @@ export function RestaurantPicker({ id, value, name, onChange, invalid }: { id: s
           {!isLoading && !data?.length && <li className="px-2 py-3 text-center text-sm text-muted-foreground">{t('sa.adm.restaurantEmpty')}</li>}
           {data?.map((r) => (
             <li key={r.id} role="option" aria-selected={r.id === value}>
-              <button type="button" className="flex min-h-9 w-full items-center justify-between rounded-md px-2 text-left text-sm hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none"
+              <button type="button" className="flex min-h-9 w-full items-center justify-between rounded-md px-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                 onClick={() => { onChange(r.id, r.name); setOpen(false) }}>
                 <span className="truncate">{r.name}</span>
                 {r.id === value && <Check className="size-4" aria-hidden />}

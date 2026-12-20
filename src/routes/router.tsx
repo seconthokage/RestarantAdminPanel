@@ -9,7 +9,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { TKey } from '@/lib/i18n'
 import type { PlatformPermission } from '@/features/administrators/permissions'
 import type { RestaurantPermission } from '@/features/administrators/permissions'
-import { RequirePermission, RequirePlatformRole, RequireRestaurantPerm, RequireRestaurantRole } from './guards'
+import { isDemoMode } from '@/services/mode'
+import { RequireAuth, RequirePermission, RequirePlatformRole, RequireRestaurantPerm, RequireRestaurantRole } from './guards'
 
 const page = (load: () => Promise<{ default: ComponentType }>) => {
   const C = lazy(load)
@@ -74,6 +75,11 @@ export const router = createBrowserRouter([
     element: <CustomerLayout />,
     children: [
       { path: '/', element: page(() => import('@/pages/customer/HomePage')) },
+      { path: '/restaurants', element: page(() => import('@/pages/customer/RestaurantsPage')) },
+      { path: '/cart', element: page(() => import('@/pages/customer/CartPage')) },
+      { path: '/checkout', element: page(() => import('@/pages/customer/CheckoutPage')) },
+      { path: '/order/:orderId', element: page(() => import('@/pages/customer/OrderPage')) },
+      { path: '/profile', element: page(() => import('@/pages/customer/ProfilePage')) },
       { path: '/r/:restaurantSlug', element: page(() => import('@/pages/customer/RestaurantPublicPage')) },
     ],
   },
@@ -84,8 +90,14 @@ export const router = createBrowserRouter([
       { path: '/register', element: page(() => import('@/pages/auth/RegisterPage')) },
       { path: '/invite', element: page(() => import('@/pages/auth/InvitePage')) },
       { path: '/forgot-password', element: page(() => import('@/pages/auth/ForgotPasswordPage')) },
+      { path: '/reset-password', element: page(() => import('@/pages/auth/ResetPasswordPage')) },
     ],
   },
+  // Account security (TOTP) exists only against the real backend.
+  ...(isDemoMode ? [] : [{
+    element: <RequireAuth />,
+    children: [{ element: <AuthLayout />, children: [{ path: '/account', element: page(() => import('@/pages/auth/AccountPage')) }] }],
+  }]),
   {
     element: <RequirePlatformRole roles={['super_admin', 'platform_admin']} />,
     children: [{ path: '/platform', element: <SuperAdminLayout />, children: platformRoutes }],

@@ -1,8 +1,8 @@
-import { Pencil, Plus, Tags, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Pencil, Plus, SearchX, Tags, Trash2, UtensilsCrossed } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
-import { DataTable, type Column } from '@/components/shared/DataTable'
+import { ErrorState } from '@/components/shared/ErrorState'
 import { DataTableToolbar } from '@/components/shared/DataTableToolbar'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { FilterSelect } from '@/components/shared/FilterSelect'
@@ -11,12 +11,14 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { QueryError } from '@/components/shared/QueryError'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { cn } from '@/lib/utils'
 import { useListParams } from '@/hooks/useListParams'
 import { useT } from '@/hooks/useT'
 import { useCategories, useDeleteProduct, useProducts, useRestaurantPerms, useUpdateProduct } from '@/features/restaurant/hooks'
 import { ProductSheet } from '@/features/restaurant/ProductSheet'
-import { ProductThumb } from '@/features/restaurant/ProductThumb'
 import type { Product } from '@/types/db'
 
 const DEFAULTS = { q: '', cat: 'all', status: 'all', sort: 'name', dir: 'asc' }
@@ -59,32 +61,9 @@ export default function MenuPage() {
     )
   }
 
-  const columns: Column<Product>[] = [
-    {
-      key: 'name', header: t('r.menu.colName'), sortKey: 'name',
-      cell: (p) => (
-        <div className="flex min-w-0 items-center gap-3">
-          <ProductThumb url={p.image_url} />
-          <div className="min-w-0">
-            <div className="truncate font-medium">{p.name}</div>
-            {p.is_popular && <Badge variant="outline" className="mt-0.5">{t('r.menu.popular')}</Badge>}
-          </div>
-        </div>
-      ),
-    },
-    { key: 'category', header: t('r.menu.colCategory'), cell: (p) => catName.get(p.category_id) ?? '—' },
-    { key: 'price', header: t('r.menu.colPrice'), sortKey: 'price', className: 'tnum', cell: (p) => formatMoney(p.price) },
-    {
-      key: 'status', header: t('r.menu.colStatus'),
-      cell: (p) => (
-        <label className="flex items-center gap-2 text-sm">
-          <Switch checked={p.is_available} disabled={!manage || toggle.isPending} aria-label={t('r.menu.toggle', { name: p.name })}
-            onCheckedChange={(v) => toggle.mutate({ id: p.id, patch: { is_available: v } })} />
-          <span>{p.is_available ? t('r.menu.available') : t('r.menu.unavailable')}</span>
-        </label>
-      ),
-    },
-  ]
+  const loading = products.isLoading || cats.isLoading
+  const dirUp = values.dir === 'asc'
+  const SortIcon = dirUp ? ArrowUp : ArrowDown
 
   return (
     <>
@@ -94,20 +73,53 @@ export default function MenuPage() {
           options={[{ value: 'all', label: t('r.menu.allCategories') }, ...(cats.data ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
         <FilterSelect label={t('r.menu.colStatus')} value={values.status} onChange={(status) => set({ status })}
           options={[{ value: 'all', label: t('r.menu.allStatuses') }, { value: 'available', label: t('r.menu.available') }, { value: 'unavailable', label: t('r.menu.unavailable') }]} />
+        <div className="flex items-center gap-1.5">
+          <FilterSelect label={t('sa.table.sortBy')} value={values.sort} onChange={(sort) => set({ sort })} className="w-full sm:w-36"
+            options={[{ value: 'name', label: t('r.menu.colName') }, { value: 'price', label: t('r.menu.colPrice') }]} />
+          <Button variant="outline" size="icon" aria-label={t('sa.table.toggleDirection')} onClick={() => set({ dir: dirUp ? 'desc' : 'asc' })}><SortIcon /></Button>
+        </div>
       </DataTableToolbar>
-      <DataTable
-        columns={columns} rows={products.isLoading || cats.isLoading ? undefined : rows} rowKey={(p) => p.id} isLoading={products.isLoading || cats.isLoading} isError={false} onRetry={() => products.refetch()}
-        sort={{ key: values.sort, dir: values.dir as 'asc' }} onSort={(s) => set({ sort: s.key, dir: s.dir })}
-        filtered={isFiltered} onClearFilters={() => clear()}
-        emptyTitle={t('r.menu.emptyTitle')} emptyDescription={t('r.menu.emptyText')}
-        emptyAction={manage ? <Button onClick={() => setSheet({ product: null })}><Plus /> {t('r.menu.add')}</Button> : undefined}
-        actions={(p) => (
-          <div className="flex items-center">
-            <Button variant="ghost" size="icon" disabled={!manage} aria-label={`${p.name}: ${t('r.edit')}`} onClick={() => setSheet({ product: p })}><Pencil /></Button>
-            <Button variant="ghost" size="icon" disabled={!manage} aria-label={`${p.name}: ${t('r.delete')}`} onClick={() => setConfirm(p)}><Trash2 /></Button>
-          </div>
-        )}
-      />
+
+      {products.isError ? <ErrorState onRetry={() => products.refetch()} /> : loading ? (
+        <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true">
+          {Array.from({ length: 8 }, (_, i) => <li key={i}><Skeleton className="aspect-[4/5] w-full rounded-xl" /></li>)}
+        </ul>
+      ) : rows.length === 0 ? (
+        isFiltered
+          ? <EmptyState icon={SearchX} title={t('sa.table.noResults')} description={t('sa.table.noResultsHint')} action={<Button variant="outline" onClick={() => clear()}>{t('sa.table.clearFilters')}</Button>} />
+          : <EmptyState title={t('r.menu.emptyTitle')} description={t('r.menu.emptyText')} action={manage ? <Button onClick={() => setSheet({ product: null })}><Plus /> {t('r.menu.add')}</Button> : undefined} />
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          {rows.map((p, i) => (
+            <li key={p.id} className="rise" style={{ '--i': i } as React.CSSProperties}>
+              <Card className={cn('h-full gap-0 py-0 transition-[transform] duration-200 hover:-translate-y-0.5', !p.is_available && 'bg-sunken')}>
+                <div className="relative">
+                  {p.image_url
+                    ? <img src={p.image_url} alt="" loading="lazy" className={cn('aspect-[4/3] w-full object-cover', !p.is_available && 'opacity-50 grayscale')} />
+                    : <div aria-hidden className="flex h-14 w-full items-center bg-sunken px-3.5 text-muted-foreground"><UtensilsCrossed className="size-5" /></div>}
+                  {p.is_popular && <Badge className="absolute left-2 top-2 bg-accent text-accent-foreground">{t('r.menu.popular')}</Badge>}
+                </div>
+                <div className="flex flex-1 flex-col gap-1 p-3.5">
+                  <h2 className="truncate text-title" title={p.name}>{p.name}</h2>
+                  <p className="truncate text-caption text-muted-foreground">{catName.get(p.category_id) ?? '—'}</p>
+                  <p className="tnum mt-1 text-lg font-bold">{formatMoney(p.price)}</p>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t px-3.5 py-2">
+                  <label className="flex items-center gap-2 text-label">
+                    <Switch checked={p.is_available} disabled={!manage || toggle.isPending} aria-label={t('r.menu.toggle', { name: p.name })}
+                      onCheckedChange={(v) => toggle.mutate({ id: p.id, patch: { is_available: v } })} />
+                    <span className={p.is_available ? '' : 'text-muted-foreground'}>{p.is_available ? t('r.menu.available') : t('r.menu.unavailable')}</span>
+                  </label>
+                  <div className="flex items-center">
+                    <Button variant="ghost" size="icon" disabled={!manage} aria-label={`${p.name}: ${t('r.edit')}`} onClick={() => setSheet({ product: p })}><Pencil /></Button>
+                    <Button variant="ghost" size="icon" disabled={!manage} aria-label={`${p.name}: ${t('r.delete')}`} onClick={() => setConfirm(p)}><Trash2 /></Button>
+                  </div>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
       <ProductSheet open={!!sheet} product={sheet?.product ?? null} categories={cats.data ?? []} onClose={() => setSheet(null)} />
       <ConfirmDialog
         open={!!confirm} onOpenChange={(o) => { if (!o) setConfirm(null) }} destructive

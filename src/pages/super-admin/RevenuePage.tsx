@@ -1,11 +1,10 @@
-import { Banknote, Repeat, Store, UserRound } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { LazyChart } from '@/components/charts/LazyChart'
 import { ChartCard } from '@/components/shared/ChartCard'
 import { ErrorState } from '@/components/shared/ErrorState'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { parseRange, RangeTabs } from '@/components/shared/RangeTabs'
-import { StatCard } from '@/components/shared/StatCard'
+import { MetricStrip } from '@/components/shared/StatCard'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useChartData } from '@/hooks/useChartData'
 import { useT } from '@/hooks/useT'
@@ -29,18 +28,18 @@ export default function RevenuePage() {
         <ErrorState onRetry={retry} />
       ) : !series.data || !summary.data || !gmv.data ? (
         <div className="space-y-4" aria-busy="true">
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
+          <Skeleton className="h-[88px] rounded-xl" />
           <div className="grid gap-4 lg:grid-cols-2"><Skeleton className="h-[340px] rounded-xl" /><Skeleton className="h-[340px] rounded-xl" /></div>
           <Skeleton className="h-[340px] rounded-xl" />
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <StatCard icon={Banknote} label={t('sa.revenue.period')} value={formatMoney(summary.data.total)} />
-            <StatCard icon={Repeat} label={t('sa.revenue.mrr')} value={formatMoney(summary.data.mrr)} />
-            <StatCard icon={UserRound} label={t('sa.revenue.arpu')} value={formatMoney(summary.data.arpu)} />
-            <StatCard icon={Store} label={t('sa.revenue.paying')} value={formatNumber(summary.data.paying)} />
-          </div>
+          <MetricStrip items={[
+            { label: t('sa.revenue.period'), value: formatMoney(summary.data.total), tone: 'accent' },
+            { label: t('sa.revenue.mrr'), value: formatMoney(summary.data.mrr) },
+            { label: t('sa.revenue.arpu'), value: formatMoney(summary.data.arpu) },
+            { label: t('sa.revenue.paying'), value: formatNumber(summary.data.paying) },
+          ]} />
           <div className="grid gap-4 lg:grid-cols-2">
             <ChartCard title={t('sa.revenue.chartTitle')} table={table(series.data, [t('sa.chart.date'), t('sa.revenue.chartTitle')], formatMoney)}>
               <LazyChart kind="line" data={rows(series.data)} series={[{ key: 'value', label: t('sa.revenue.chartTitle') }]} format={formatMoney} ariaLabel={t('sa.revenue.chartTitle')} />

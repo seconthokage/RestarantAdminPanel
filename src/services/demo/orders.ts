@@ -88,7 +88,7 @@ export function generateOrdering(restaurants: R[], products: Product[], customer
         customer_name: person?.name ?? 'Mehmon', customer_phone: person?.phone ?? null,
         delivery_address: delivery ? `${pick(STREETS)} koʻchasi ${int(1, 90)}` : null, delivery_instructions: null,
         notes: rnd() < 0.08 ? 'Tezroq boʻlsa yaxshi' : null,
-        status, subtotal, delivery_fee: fee, total: subtotal + fee, cancel_reason: status === 'cancelled' ? 'Mijoz bekor qildi' : null,
+        status, subtotal, delivery_fee: fee, discount: 0, promotion_id: null, total: subtotal + fee, cancel_reason: status === 'cancelled' ? 'Mijoz bekor qildi' : null,
         created_by: null, created_at: iso(at), updated_at: history[history.length - 1].at, status_history: history,
       }
       if (table && !freeTables.includes(table) && status !== 'completed' && status !== 'cancelled') table.status = 'occupied'

@@ -131,6 +131,9 @@ export interface Order {
   status: OrderStatus
   subtotal: number
   delivery_fee: number
+  /** Promotion discount in UZS, computed server-side. total = subtotal - discount + delivery_fee. */
+  discount: number
+  promotion_id: string | null
   total: number
   cancel_reason: string | null
   /** user id, null for guests (public ordering). */
@@ -138,6 +141,23 @@ export interface Order {
   created_at: string
   updated_at: string
   status_history: OrderStatusEntry[]
+}
+
+export interface Promotion {
+  id: string
+  restaurant_id: string
+  title: string
+  description: string
+  /** Integer 1-90. */
+  discount_percent: number
+  /** Integer UZS, minimum subtotal (before discount). */
+  min_order: number
+  order_type: 'all' | OrderType
+  starts_at: string
+  ends_at: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
 }
 
 export interface OrderItem {

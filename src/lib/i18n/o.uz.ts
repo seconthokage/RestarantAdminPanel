@@ -8,7 +8,7 @@ export const oUz = {
   orders: {
     orderNo: 'Buyurtma #{n}', newBadge: '{n} ta yangi buyurtma', newOrder: 'Yangi buyurtma', created: 'Buyurtma yaratildi', search: 'Raqam, mijoz yoki telefon...',
     colNumber: '№', type: 'Turi', table: 'Stol', pickTable: 'Stolni tanlang', customer: 'Mijoz', phone: 'Telefon', address: 'Manzil', status: 'Holat', date: 'Sana',
-    items: 'Taomlar', notes: 'Izoh', cancelReason: 'Bekor qilish sababi', subtotal: 'Taomlar summasi', deliveryFee: 'Yetkazib berish', total: 'Jami', time: 'Vaqt',
+    items: 'Taomlar', notes: 'Izoh', cancelReason: 'Bekor qilish sababi', subtotal: 'Taomlar summasi', discount: 'Chegirma', deliveryFee: 'Yetkazib berish', total: 'Jami', time: 'Vaqt',
     timeline: 'Holatlar tarixi', cancelTitle: '#{n} buyurtmani bekor qilasizmi?', cancelText: 'Buyurtmani qayta tiklab boʻlmaydi. Sababni yozing.',
     emptyTitle: 'Buyurtmalar topilmadi', emptyText: 'Bu filtrga mos buyurtma yoʻq. Yangi buyurtma yarating yoki filtrni oʻzgartiring.',
     addDishes: 'Taomlar', noDishes: 'Mavjud taom topilmadi', less: '{name}: kamaytirish', more: '{name}: koʻpaytirish', submit: 'Buyurtma berish',

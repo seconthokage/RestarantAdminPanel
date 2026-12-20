@@ -1,3 +1,6 @@
+import { useLayoutEffect } from 'react'
+import { ThemeToggle } from '@/components/shared/ThemeToggle'
+import { useAdminTheme } from '@/components/shared/useAdminTheme'
 import { useT } from '@/hooks/useT'
 import { usePublicBranding } from '@/features/branding/hooks'
 import { useRealtimeOrders } from '@/features/orders/hooks'
@@ -6,9 +9,19 @@ import { RestaurantAvatar } from '@/features/restaurants/RestaurantAvatar'
 import { AdminShell } from './AdminShell'
 import { restaurantNav } from './nav'
 
+/** Restaurant admin tokens live on <body> so portals (sheets, dialogs, menus) share them. */
+function useRestaurantScope() {
+  useLayoutEffect(() => {
+    document.body.classList.add('theme-restaurant')
+    return () => document.body.classList.remove('theme-restaurant')
+  }, [])
+}
+
 /** Restaurant panel shell: shows the RESTAURANT's own name and logo. The platform name only appears small in the footer. */
 export function RestaurantLayout() {
   const { t } = useT()
+  useRestaurantScope()
+  useAdminTheme()
   const platform = usePublicBranding()
   const { data } = useMyRestaurant()
   useRealtimeOrders(useRestaurantId())
@@ -26,7 +39,7 @@ export function RestaurantLayout() {
           <span className="truncate text-sm font-semibold">{name}</span>
         </div>
       }
-      sidebarFooter={t('r.poweredBy', { name: platform.name })}
+      sidebarFooter={<div className="flex flex-col gap-3"><ThemeToggle className="self-start" /><span>{t('r.poweredBy', { name: platform.name })}</span></div>}
     />
   )
 }

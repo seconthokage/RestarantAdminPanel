@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, FlaskConical, LogOut, Menu, Settings } from 'lucide-react'
+import { Bell, ChevronRight, FlaskConical, LogOut, Menu, Settings, ShieldCheck } from 'lucide-react'
 import { Suspense, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useMatches, useNavigate } from 'react-router-dom'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useT } from '@/hooks/useT'
 import type { TKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { usePermissions } from '@/features/administrators/hooks'
+import { useMyPermissions, usePermissions } from '@/features/administrators/hooks'
 import { useNewOrdersBadge } from '@/features/orders/hooks'
 import { useRestaurantPerms } from '@/features/restaurant/hooks'
 import { usePendingApplicationsCount } from '@/features/applications/hooks'
@@ -48,8 +48,8 @@ function NavList({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () =
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
-                  'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground hover:bg-white/5 hover:text-foreground',
-                  isActive && 'bg-[rgba(214,168,92,0.10)] text-[#D6A85C] hover:bg-[rgba(214,168,92,0.10)] hover:text-[#D6A85C]',
+                  'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground',
+                  isActive && 'bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                 )
               }
             >
@@ -98,7 +98,10 @@ export function AdminShell({ groups, sidebarHeader, sidebarFooter, topbarLead, r
 }) {
   const { t } = useT()
   const nav = useNavigate()
-  const { user, restaurantRole, signOut } = useSession()
+  const { user, restaurantRole, restaurantId, signOut, selectRestaurant } = useSession()
+  // Several restaurants (supabase mode only: the demo accounts have one): a switcher in the user menu of the restaurant panel.
+  const memberships = useMyPermissions().data?.memberships ?? []
+  const canSwitch = !isDemoMode && !settingsPath.startsWith('/platform') && memberships.length > 1
   const { locale, setLocale } = useLocaleStore()
   const { can } = usePermissions()
   const rp = useRestaurantPerms()
@@ -147,7 +150,7 @@ export function AdminShell({ groups, sidebarHeader, sidebarFooter, topbarLead, r
             </Link>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-9 items-center gap-2 rounded-lg px-2 text-sm hover:bg-white/5" aria-label={user?.full_name}>
+            <DropdownMenuTrigger className="flex h-9 items-center gap-2 rounded-lg px-2 text-sm hover:bg-muted pointer-coarse:h-11 pointer-coarse:min-w-11" aria-label={user?.full_name}>
               <span className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold">{user?.full_name.slice(0, 1)}</span>
               <span className="hidden max-w-32 truncate sm:block">{user?.full_name}</span>
             </DropdownMenuTrigger>
@@ -168,7 +171,24 @@ export function AdminShell({ groups, sidebarHeader, sidebarFooter, topbarLead, r
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
+              {canSwitch && (
+                <>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>{t('common.switchRestaurant')}</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup value={restaurantId ?? ''} onValueChange={(id) => {
+                      const m = memberships.find((x) => x.restaurantId === id)
+                      if (!m) return
+                      selectRestaurant(m.restaurantId, m.role)
+                      nav(m.role === 'kitchen_staff' ? '/kitchen' : '/dashboard')
+                    }}>
+                      {memberships.map((m) => <DropdownMenuRadioItem key={m.restaurantId} value={m.restaurantId}>{m.restaurantName}</DropdownMenuRadioItem>)}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               {showSettings && <DropdownMenuItem onClick={() => nav(settingsPath)}><Settings /> {t('common.settings')}</DropdownMenuItem>}
+              {!isDemoMode && <DropdownMenuItem onClick={() => nav('/account')}><ShieldCheck /> {t('common.accountSecurity')}</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => { signOut(); nav('/login') }}><LogOut /> {t('common.signOut')}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

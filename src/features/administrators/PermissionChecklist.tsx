@@ -30,7 +30,7 @@ export function PermissionChecklist({ scope, value, onChange, defaults, grantabl
             const locked = isDefault || !!disabled || blocked
             const id = `${idPrefix}-${scope}-${p}`
             return (
-              <div key={p} className="flex items-start gap-3 rounded-lg px-2 py-2 hover:bg-white/5">
+              <div key={p} className="flex items-start gap-3 rounded-lg px-2 py-2 hover:bg-muted">
                 <Checkbox id={id} checked={checked} disabled={locked} onCheckedChange={(c) => toggle(p, !!c)} className="mt-0.5" />
                 <label htmlFor={id} className={`min-w-0 flex-1 ${locked && !checked ? 'opacity-60' : ''}`}>
                   <span className="block text-sm font-medium">

@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
-import { intlLocale, translate, type TKey } from '@/lib/i18n'
+import { formatDate, formatNumber } from '@/lib/format'
+import { translate, type TKey } from '@/lib/i18n'
 import { useLocaleStore } from '@/stores/locale'
 
 export function useT() {
@@ -10,16 +11,11 @@ export function useT() {
     [locale],
   )
   const fmt = useMemo(() => {
-    const loc = intlLocale[locale]
-    const num = new Intl.NumberFormat(loc, { maximumFractionDigits: 0 })
     const suffix = locale === 'uz' ? 'soʻm' : 'сум'
     return {
-      formatMoney: (n: number) => `${num.format(n)} ${suffix}`,
-      formatNumber: (n: number) => num.format(n),
-      formatDate: (iso: string, withTime = false) =>
-        new Intl.DateTimeFormat(loc, withTime
-          ? { dateStyle: 'medium', timeStyle: 'short' }
-          : { dateStyle: 'medium' }).format(new Date(iso)),
+      formatMoney: (n: number) => `${formatNumber(n)} ${suffix}`,
+      formatNumber,
+      formatDate: (iso: string, withTime = false) => formatDate(locale, iso, withTime),
     }
   }, [locale])
   return { t, locale, setLocale, ...fmt }

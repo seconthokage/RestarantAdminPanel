@@ -1,6 +1,7 @@
 // Shared order construction used by BOTH staff ordering and public ordering. Server-side authority: prices, totals and ownership are
 // always recomputed from the db; nothing the client sends about money or tenancy is trusted.
 import { isActiveStatus } from '@/features/orders/policy'
+import { bestPromotion } from '@/features/promotions/policy'
 import type { Order, OrderItem, Restaurant, RestaurantTable, Weekday } from '@/types/db'
 import { RuleError } from '../errors'
 import type { OrderLineInput } from '../types'
@@ -20,6 +21,12 @@ export function isOpenNow(hours: Restaurant['opening_hours'], now = Date.now()):
   const cur = local.getUTCHours() * 60 + local.getUTCMinutes()
   const mins = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5))
   return cur >= mins(h.open) && cur < mins(h.close)
+}
+
+/** Today's hours entry in Uzbekistan time. */
+export function todayHours(hours: Restaurant['opening_hours'], now = Date.now()) {
+  const h = hours[WEEKDAYS[new Date(now + TZ_OFFSET_MS).getUTCDay()]]
+  return { open: h?.open ?? '00:00', close: h?.close ?? '00:00', closed: !h || h.closed }
 }
 
 export interface OrderDraft {
@@ -76,14 +83,17 @@ export function buildOrder(d: DemoDb, draft: OrderDraft, now = new Date()): { or
       quantity: q, notes: clean(line.notes ?? '', 120) || null,
     })
   }
+  // Minimum is checked on the subtotal BEFORE the discount. The client never sends a discount: it is recomputed here.
   if (draft.type === 'delivery' && subtotal < r.delivery.min_order) throw new RuleError('below_min_order')
   const fee = draft.type === 'delivery' ? r.delivery.fee : 0
+  const promo = bestPromotion(d.promotions.filter((p) => p.restaurant_id === r.id), { subtotal, type: draft.type, now: now.getTime() })
+  const discount = promo?.discount ?? 0
   const at = now.toISOString()
   const order: Order = {
     id: orderId, number: nextNumber(d, r.id), restaurant_id: r.id, type: draft.type, table_id: table?.id ?? null,
     customer_name: name || 'Mehmon', customer_phone: phone || null,
     delivery_address: draft.type === 'delivery' ? address : null, delivery_instructions: draft.type === 'delivery' ? clean(draft.instructions, 200) || null : null,
-    notes: clean(draft.notes, 300) || null, status: 'new', subtotal, delivery_fee: fee, total: subtotal + fee, cancel_reason: null,
+    notes: clean(draft.notes, 300) || null, status: 'new', subtotal, delivery_fee: fee, discount, promotion_id: promo?.promotion.id ?? null, total: subtotal - discount + fee, cancel_reason: null,
     created_by: draft.createdBy, created_at: at, updated_at: at, status_history: [{ status: 'new', at, by: draft.createdBy }],
   }
   return { order, items }

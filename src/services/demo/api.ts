@@ -1,10 +1,11 @@
-import type { Profile, Restaurant, RestaurantApplication, SubscriptionPlan } from '@/types/db'
+import type { Notification, Profile, Restaurant, RestaurantApplication, SubscriptionPlan } from '@/types/db'
 import type { PlatformApi, Range, SeriesPoint, SortDir } from '../types'
 import { dayRows, type DayRow } from './stats'
 import { slugify } from './seed'
 import { actorRef, db, getActor, makeLog, paginate, q, requirePlatform, requireSuperAdmin, state, uid, wait } from './auth'
 import { adminMethods } from './admins'
 import { z } from 'zod'
+import { applicationSchema } from '@/features/applications/schemas'
 import { hasPlatformPerm } from '@/features/administrators/permissions'
 import { isValidImageDataUrl } from '@/lib/image'
 import { ForbiddenError, RuleError } from '../errors'
@@ -170,6 +171,17 @@ export const demoApi: PlatformApi = {
       restaurants: d.restaurants.map((x) => (x.id === id ? { ...x, status: 'active', updated_at: new Date().toISOString() } : x)),
       activity: [logEntry('restaurant.reactivated', 'restaurant', id, id, { name: r.name }), ...d.activity],
     }))
+  },
+
+  async submitApplication(input) {
+    await wait()
+    let v: ReturnType<ReturnType<typeof applicationSchema>['parse']>
+    try { v = applicationSchema((c) => c).parse(input) } catch { throw new RuleError('invalid_input') }
+    if (db().applications.some((a) => a.status === 'pending' && a.email.toLowerCase() === v.email)) throw new RuleError('duplicate_application')
+    const now = new Date().toISOString()
+    const app: RestaurantApplication = { id: uid(), ...v, status: 'pending', rejection_reason: null, reviewed_by: null, reviewed_at: null, created_at: now }
+    const note: Notification = { id: uid(), type: 'info', title: 'Yangi ariza', body: `${v.restaurant_name} ariza yubordi.`, link: '/platform/applications', read_at: null, created_at: now }
+    state().setDb((s) => ({ ...s, applications: [app, ...s.applications], notifications: [note, ...s.notifications] }))
   },
 
   async listApplications({ status = 'all', search, page, pageSize }) {

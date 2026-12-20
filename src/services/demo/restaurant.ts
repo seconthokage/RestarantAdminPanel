@@ -5,8 +5,9 @@ import { effectivePermissions, RESTAURANT_PERMISSIONS, type RestaurantPermission
 import {
   BRANDING_KEYS, brandingSchema, categorySchema, deliverySchema, fields, hoursSchema, notifySchema, productSchema, socialLinksSchema,
 } from '@/features/restaurant/schemas'
+import { promotionSchema } from '@/features/promotions/schemas'
 import { isValidImageDataUrl } from '@/lib/image'
-import type { Category, Product, Restaurant } from '@/types/db'
+import type { Category, Product, Promotion, Restaurant } from '@/types/db'
 import { ForbiddenError, RuleError } from '../errors'
 import type { AdminListItem, RestaurantApi, RestaurantPatch, SeriesPoint } from '../types'
 import { actorRef, db, getActor, makeLog, state, uid, wait } from './auth'
@@ -362,5 +363,47 @@ export const restaurantApi: RestaurantApi = {
       })
     }
     return rows.sort((a, b) => a.full_name.localeCompare(b.full_name))
+  },
+
+  async listPromotions(restaurantId) {
+    await wait(120)
+    access(restaurantId, 'promotions.manage')
+    return db().promotions.filter((p) => p.restaurant_id === restaurantId).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  },
+
+  async createPromotion(restaurantId, input) {
+    await wait()
+    const x = access(restaurantId, 'promotions.manage')
+    const v = validate(() => promotionSchema(id).parse(input))
+    const now = nowIso()
+    const p: Promotion = { ...v, id: uid(), restaurant_id: restaurantId, created_at: now, updated_at: now }
+    state().setDb((s) => ({ ...s, promotions: [p, ...s.promotions], activity: [logOf(x, 'promotion.created', 'promotion', p.id, { name: p.title }), ...s.activity] }))
+    return p
+  },
+
+  async updatePromotion(restaurantId, promoId, patch) {
+    await wait(150)
+    const x = access(restaurantId, 'promotions.manage')
+    const cur = db().promotions.find((p) => p.id === promoId && p.restaurant_id === restaurantId)
+    if (!cur) throw new RuleError('not_found')
+    const v = validate(() => promotionSchema(id).parse({ ...cur, ...patch })) // zod drops id/restaurant_id/timestamps
+    const next: Promotion = { ...cur, ...v, updated_at: nowIso() }
+    state().setDb((s) => ({
+      ...s, promotions: s.promotions.map((p) => (p.id === promoId ? next : p)),
+      activity: [logOf(x, 'promotion.updated', 'promotion', promoId, { name: next.title, fields: Object.keys(patch) }), ...s.activity],
+    }))
+    return next
+  },
+
+  // Orders keep the discount they were created with.
+  async deletePromotion(restaurantId, promoId) {
+    await wait()
+    const x = access(restaurantId, 'promotions.manage')
+    const cur = db().promotions.find((p) => p.id === promoId && p.restaurant_id === restaurantId)
+    if (!cur) throw new RuleError('not_found')
+    state().setDb((s) => ({
+      ...s, promotions: s.promotions.filter((p) => p.id !== promoId),
+      activity: [logOf(x, 'promotion.deleted', 'promotion', promoId, { name: cur.title }), ...s.activity],
+    }))
   },
 }

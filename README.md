@@ -15,7 +15,7 @@ Tekshirish: `npm run build` (tsc + vite build).
 
 `.env.example` faylini `.env` ga nusxalang.
 
-- `VITE_DATA_MODE` — `demo` (standart). `supabase` hozircha sozlanmagan (6-bosqich).
+- `VITE_DATA_MODE` — `demo` (standart). `supabase` — haqiqiy backend, ulash tartibi: [docs/SUPABASE.md](docs/SUPABASE.md).
 - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` — faqat anon kalit; service role kalitini hech qachon frontendga qoʻymang.
 
 ## Demo rejim
@@ -24,10 +24,10 @@ Maʼlumotlar brauzerda (`localStorage`: `nexora-demo-db`) saqlanadi va determini
 
 ## Bosqichlar
 
-1. NEXORA dizayni va Super Admin — **1A (asos) tayyor**, 1B (sahifalar) kutilmoqda
-2. Administrator yaratish va boshqarish
-3. Restoran Dashboard va branding
-4. Buyurtmalar va oshxona
-5. Mijozlar sayti
-6. Supabase va xavfsizlik
-7. Test va yakunlash
+1. NEXORA dizayni va Super Admin — **tayyor**
+2. Administrator yaratish va boshqarish — **tayyor**
+3. Restoran Dashboard, branding va aksiyalar — **tayyor**
+4. Buyurtmalar va oshxona — **tayyor**
+5. Mijozlar sayti — **tayyor** (demo rejimda)
+6. Supabase va xavfsizlik — baza jonli, mijoz buyurtmasi sinalgan (`npm run dev:live`); xodimlar kirishini jonli sinash qoldi
+7. Test va yakunlash — kutilmoqda

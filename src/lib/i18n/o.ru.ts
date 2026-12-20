@@ -11,7 +11,7 @@ export const oRu: Dict<typeof oUz> = {
   orders: {
     orderNo: 'Заказ #{n}', newBadge: 'Новых заказов: {n}', newOrder: 'Новый заказ', created: 'Заказ создан', search: 'Номер, клиент или телефон...',
     colNumber: '№', type: 'Тип', table: 'Стол', pickTable: 'Выберите стол', customer: 'Клиент', phone: 'Телефон', address: 'Адрес', status: 'Статус', date: 'Дата',
-    items: 'Блюда', notes: 'Комментарий', cancelReason: 'Причина отмены', subtotal: 'Сумма блюд', deliveryFee: 'Доставка', total: 'Итого', time: 'Время',
+    items: 'Блюда', notes: 'Комментарий', cancelReason: 'Причина отмены', subtotal: 'Сумма блюд', discount: 'Скидка', deliveryFee: 'Доставка', total: 'Итого', time: 'Время',
     timeline: 'История статусов', cancelTitle: 'Отменить заказ #{n}?', cancelText: 'Заказ нельзя будет восстановить. Укажите причину.',
     emptyTitle: 'Заказы не найдены', emptyText: 'Нет заказов по этому фильтру. Создайте новый заказ или измените фильтр.',
     addDishes: 'Блюда', noDishes: 'Доступных блюд не найдено', less: '{name}: меньше', more: '{name}: больше', submit: 'Оформить заказ',

@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { FilterSelect } from '@/components/shared/FilterSelect'
 import { Gate } from '@/components/shared/Gate'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { QueryError } from '@/components/shared/QueryError'
@@ -23,6 +22,10 @@ import type { TableListItem } from '@/services/types'
 import type { TableStatus } from '@/types/db'
 
 const STATUSES: TableStatus[] = ['available', 'occupied', 'reserved', 'cleaning']
+const dot: Record<TableStatus, string> = { available: 'bg-success', occupied: 'bg-accent', reserved: 'bg-info', cleaning: 'bg-muted-foreground' }
+const tile: Record<TableStatus, string> = {
+  available: 'border-success/30', occupied: 'border-accent/60 bg-accent/5', reserved: 'border-info/40', cleaning: 'border-dashed',
+}
 const tone: Record<TableStatus, string> = {
   available: 'text-success bg-success/10', occupied: 'text-accent-foreground bg-accent', reserved: 'text-info bg-info/10', cleaning: 'text-muted-foreground bg-muted',
 }
@@ -56,9 +59,19 @@ export default function TablesPage() {
   return (
     <>
       {head}
-      <div className="mb-4">
-        <FilterSelect label={t('o.orders.status')} value={filter} onChange={setFilter}
-          options={[{ value: 'all', label: t('o.tables.allStatuses') }, ...STATUSES.map((s) => ({ value: s, label: t(`o.tableStatus.${s}`) }))]} />
+      <div role="group" aria-label={t('o.orders.status')} className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {(['all', ...STATUSES] as const).map((s) => {
+          const n = s === 'all' ? (data?.length ?? 0) : (data ?? []).filter((x) => x.status === s).length
+          const on = filter === s
+          return (
+            <button key={s} type="button" aria-pressed={on} onClick={() => setFilter(s)}
+              className={cn('inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-label active:scale-95', on ? 'border-accent bg-accent text-accent-foreground' : 'bg-card text-muted-foreground hover:text-foreground')}>
+              {s !== 'all' && <span aria-hidden className={cn('size-2 rounded-full', dot[s])} />}
+              {s === 'all' ? t('o.tables.allStatuses') : t(`o.tableStatus.${s}`)}
+              <span className="tnum opacity-80">{n}</span>
+            </button>
+          )
+        })}
       </div>
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
@@ -66,15 +79,15 @@ export default function TablesPage() {
         <EmptyState icon={Table2} title={data?.length ? t('o.tables.noMatch') : t('o.tables.emptyTitle')} description={data?.length ? undefined : t('o.tables.emptyText')}
           action={!data?.length && manage ? <Button onClick={() => setEditing('new')}><Plus /> {t('o.tables.add')}</Button> : undefined} />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {rows.map((x) => {
+        <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          {rows.map((x, xi) => {
             const mins = x.active_order ? Math.max(0, Math.floor((now - new Date(x.active_order.created_at).getTime()) / 60_000)) : 0
             return (
-              <li key={x.id}>
-                <Card className={cn('h-full gap-3 px-4', !x.is_active && 'opacity-60')}>
+              <li key={x.id} className="rise" style={{ '--i': xi } as React.CSSProperties}>
+                <Card className={cn('h-full gap-3 border px-4 ring-0 transition-transform duration-200 hover:-translate-y-0.5', tile[x.status], !x.is_active && 'opacity-60')}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h2 className="text-lg font-semibold">{x.name}</h2>
+                      <h2 className="text-xl font-bold tracking-tight">{x.name}</h2>
                       <p className="flex items-center gap-1 text-sm text-muted-foreground"><Users className="size-3.5" aria-hidden />{t('o.tables.seats', { n: x.capacity })}</p>
                     </div>
                     <DropdownMenu>
@@ -105,7 +118,7 @@ export default function TablesPage() {
                   </div>
                   {x.active_order ? (
                     <div className="space-y-1 text-sm">
-                      <div className="flex items-center justify-between gap-2"><span className="tnum font-semibold">#{x.active_order.number}</span><OrderStatusBadge status={x.active_order.status} /></div>
+                      <div className="flex items-center justify-between gap-2"><span className="tnum font-semibold text-primary-text">#{x.active_order.number}</span><OrderStatusBadge status={x.active_order.status} /></div>
                       <div className="tnum flex justify-between text-muted-foreground"><span>{formatMoney(x.active_order.total)}</span><span>{t('o.kitchen.minutes', { n: mins })}</span></div>
                     </div>
                   ) : <p className="text-sm text-muted-foreground">{t('o.tables.noOrder')}</p>}

@@ -1,10 +1,14 @@
 // Demo "realtime": other browser tabs learn about changes through BroadcastChannel (+ the `storage` event as a fallback), then
-// rehydrate the persisted demo store and invalidate matching queries. Phase 6 replaces this whole file with Supabase Realtime
-// channels filtered by restaurant_id (postgres_changes on orders / restaurant_tables, RLS-protected).
+// rehydrate the persisted demo store and invalidate matching queries. In supabase mode the same subscribe functions open Supabase Realtime
+// channels: staff get row changes filtered by restaurant_id (RLS-protected), guests a content-free ping on their own order's topic.
+import { useDemoStore } from '@/services/demo/store'
+import { isDemoMode } from '@/services/mode'
+import { getSupabase } from '@/services/supabase/client'
+
 export interface RealtimeEvent { type: 'orders' | 'tables'; restaurantId: string; /** a brand-new order arrived (sound) */ created?: boolean }
 
 const CHANNEL = 'nexora-demo'
-export const STORE_KEY = 'nexora-demo-db'
+const STORE_KEY = 'nexora-demo-db'
 type Listener = (e: RealtimeEvent, remote: boolean) => void
 const listeners = new Set<Listener>()
 let channel: BroadcastChannel | null = null
@@ -31,10 +35,41 @@ export function broadcast(type: RealtimeEvent['type'], restaurantId: string, cre
 
 /** Subscribes to events of ONE restaurant (events of other tenants are filtered out). Returns the unsubscribe function. */
 export function subscribeRealtime(restaurantId: string, fn: (e: RealtimeEvent, remote: boolean) => void): () => void {
+  if (!isDemoMode) return remoteStaffChannel(restaurantId, (e) => fn(e, true))
   ensure()
-  const l: Listener = (e, remote) => { if (e.restaurantId === restaurantId) fn(e, remote) }
+  const l: Listener = (e, remote) => {
+    if (e.restaurantId !== restaurantId) return
+    if (remote) void useDemoStore.persist.rehydrate()
+    fn(e, remote)
+  }
+  const onStorage = (ev: StorageEvent) => {
+    if (ev.key !== STORE_KEY) return
+    void useDemoStore.persist.rehydrate()
+    fn({ type: 'orders', restaurantId }, true)
+    fn({ type: 'tables', restaurantId }, true)
+  }
   listeners.add(l)
-  return () => { listeners.delete(l) }
+  window.addEventListener('storage', onStorage)
+  return () => { listeners.delete(l); window.removeEventListener('storage', onStorage) }
+}
+
+let seq = 0 // two components may watch the same restaurant: each needs its own channel name
+function remoteStaffChannel(restaurantId: string, fn: (e: RealtimeEvent) => void) {
+  const sb = getSupabase()
+  const filter = `restaurant_id=eq.${restaurantId}`
+  const ch = sb.channel(`staff:${restaurantId}:${++seq}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter }, (m) => fn({ type: 'orders', restaurantId, created: m.eventType === 'INSERT' }))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tables', filter }, () => fn({ type: 'tables', restaurantId }))
+    .subscribe()
+  return () => { void sb.removeChannel(ch) }
+}
+
+/** A guest watching one order. `restaurantId` is only needed by the demo channel. */
+export function subscribeOrder(orderId: string, restaurantId: string | undefined, fn: () => void): () => void {
+  if (isDemoMode) return restaurantId ? subscribeRealtime(restaurantId, (e) => { if (e.type === 'orders') fn() }) : () => {}
+  const sb = getSupabase()
+  const ch = sb.channel(`order:${orderId}`).on('broadcast', { event: 'changed' }, fn).subscribe()
+  return () => { void sb.removeChannel(ch) }
 }
 
 // ---- new-order sound (respects browser autoplay: only after the first user interaction) ----

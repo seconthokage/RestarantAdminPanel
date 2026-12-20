@@ -6,7 +6,7 @@ import { useT } from '@/hooks/useT'
 import type { TKey } from '@/lib/i18n'
 import { toastError } from '@/lib/errors'
 import { restaurantApi } from '@/services'
-import type { CategoryInput, ProductInput, ProductPatch, ReportRange, RestaurantPatch } from '@/services/types'
+import type { CategoryInput, ProductInput, ProductPatch, PromotionInput, ReportRange, RestaurantPatch } from '@/services/types'
 import { useSession } from '@/stores/session'
 
 /** Current restaurant = session.restaurantId. It is only a selector: the service verifies membership on every call. */
@@ -53,6 +53,10 @@ export function useCustomer(id: string | null) {
   const rid = useRestaurantId()
   return useQuery({ queryKey: k(rid, 'customer', id ?? ''), queryFn: () => restaurantApi.getCustomer(rid, id!), enabled: !!rid && !!id, retry: false })
 }
+export function usePromotions() {
+  const rid = useRestaurantId()
+  return useQuery({ queryKey: k(rid, 'promotions'), queryFn: () => restaurantApi.listPromotions(rid), enabled: !!rid, retry: false })
+}
 export function useStaff() {
   const rid = useRestaurantId()
   return useQuery({ queryKey: k(rid, 'staff'), queryFn: () => restaurantApi.listStaff(rid), enabled: !!rid, retry: false })
@@ -90,6 +94,10 @@ export const useCreateProduct = () => useRestMutation((rid, v: ProductInput) => 
 export const useUpdateProduct = (quiet = false) =>
   useRestMutation((rid, v: { id: string; patch: ProductPatch }) => restaurantApi.updateProduct(rid, v.id, v.patch), quiet ? undefined : 'r.menu.updated')
 export const useDeleteProduct = () => useRestMutation((rid, id: string) => restaurantApi.deleteProduct(rid, id), 'r.menu.deleted')
+export const useCreatePromotion = () => useRestMutation((rid, v: PromotionInput) => restaurantApi.createPromotion(rid, v), 'r.promo.created')
+export const useUpdatePromotion = (quiet = false) =>
+  useRestMutation((rid, v: { id: string; patch: Partial<PromotionInput> }) => restaurantApi.updatePromotion(rid, v.id, v.patch), quiet ? undefined : 'r.promo.updated')
+export const useDeletePromotion = () => useRestMutation((rid, id: string) => restaurantApi.deletePromotion(rid, id), 'r.promo.deleted')
 
 /** Uploads changed images (undefined = unchanged, null = remove, data URL = new) and then saves the branding fields. */
 export const useSaveBranding = () =>

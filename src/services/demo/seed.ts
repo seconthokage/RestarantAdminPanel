@@ -1,6 +1,6 @@
 import type {
   ActivityLog, AdministratorInvitation, Category, Customer, DayStat, Order, OrderItem, OrderTracking, Product, RestaurantTable, UserPermissionOverride, Notification, OpeningHours, PlatformSettings, Profile, Restaurant, RestaurantApplication,
-  RestaurantMember, Subscription, SubscriptionPlan, Weekday,
+  RestaurantMember, Subscription, SubscriptionPlan, Weekday, Promotion,
 } from '@/types/db'
 import { buildCatalog } from './catalog'
 import { DEFAULT_DELIVERY, DEFAULT_NOTIFY } from './defaults'
@@ -25,6 +25,7 @@ export interface DemoDb {
   products: Product[]
   customers: Customer[]
   tables: RestaurantTable[]
+  promotions: Promotion[]
   /** Full orders: last 30 days only. Older days live in daily_stats. */
   orders: Order[]
   order_items: OrderItem[]
@@ -73,6 +74,18 @@ const FIRST = ['Aziz', 'Dilshod', 'Jasur', 'Sardor', 'Bekzod', 'Otabek', 'Rustam
 const FEMALE = ['Malika', 'Dilnoza', 'Nigora', 'Madina', 'Zilola', 'Gulnora', 'Shahlo', 'Sevara', 'Lola', 'Feruza']
 const LAST = ['Karimov', 'Rahimov', 'Yusupov', 'Tursunov', 'Abdullayev', 'Ismoilov', 'Saidov', 'Nazarov', 'Umarov', 'Sodiqov']
 const CITIES = ['Toshkent', 'Samarqand', 'Buxoro', 'Andijon', 'Namangan', 'Fargʻona']
+
+/** Fixed ids and no rng: adding or changing these never shifts the seeded random sequence. */
+export function seedPromotions(restaurantId: string, now: number): Promotion[] {
+  const iso = (ms: number) => new Date(ms).toISOString()
+  const base = { restaurant_id: restaurantId, is_active: true }
+  return [
+    { ...base, id: 'promo-bella-1', title: 'Hafta oxiri chegirmasi', description: 'Zalda buyurtma berganlarga 10% chegirma.', discount_percent: 10, min_order: 100_000, order_type: 'dine_in',
+      starts_at: iso(now - 14 * DAY), ends_at: null, created_at: iso(now - 14 * DAY), updated_at: iso(now - 14 * DAY) },
+    { ...base, id: 'promo-bella-2', title: 'Yetkazib berishga 15%', description: 'Katta buyurtmalar uchun maxsus taklif.', discount_percent: 15, min_order: 200_000, order_type: 'delivery',
+      starts_at: iso(now - DAY), ends_at: iso(now + 20 * DAY), created_at: iso(now - DAY), updated_at: iso(now - DAY) },
+  ]
+}
 
 export function buildSeed(now = Date.now()): DemoDb {
   const rnd = mulberry32(20260101)
@@ -228,7 +241,7 @@ export function buildSeed(now = Date.now()): DemoDb {
   const ordering = generateOrdering(restaurants, catalog.products, catalog.customers, now)
   return {
     profiles, restaurants, members, applications, plans, subscriptions, activity, notifications: nt, invitations, overrides,
-    ...catalog, ...ordering, order_tracking: [], storage: {},
+    ...catalog, ...ordering, promotions: seedPromotions(bella.id, now), order_tracking: [], storage: {},
     settings: {
       support_email: 'support@nexora.uz', default_currency: 'UZS', maintenance_mode: false,
       platform_name: 'NEXORA', platform_slogan: 'One Platform. Every Restaurant.', platform_logo_url: null,

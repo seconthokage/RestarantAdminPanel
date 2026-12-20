@@ -1,7 +1,7 @@
 import type {
   Category, Customer, DeliverySettings, NotificationSettings, OpeningHours, Order, OrderItem, OrderStatus, OrderType, Product, RestaurantTable, TableStatus,
   ActivityLog, AdministratorInvitation, InvitableRole, Notification, PlatformRole, PlatformSettings, Profile, Restaurant, RestaurantApplication,
-  RestaurantMember, RestaurantRole, RestaurantStatus, Subscription, SubscriptionPlan,
+  RestaurantMember, RestaurantRole, RestaurantStatus, Subscription, SubscriptionPlan, Promotion,
 } from '@/types/db'
 
 export interface Page<T> { items: T[]; total: number }
@@ -70,6 +70,8 @@ export interface InviteInput { email: string; role: InvitableRole; restaurantId:
 export interface InviteResult { invitation: InvitationListItem; inviteUrl: string }
 export interface InvitationView { email: string; role: InvitableRole; restaurant_name: string | null; expires_at: string; status: 'pending' }
 export interface MyPermissions {
+  /** The caller's own fresh profile. */
+  profile: Profile
   userId: string
   status: Profile['status']
   platformRole: PlatformRole
@@ -85,6 +87,8 @@ export interface PlatformApi {
   getRestaurant(id: string): Promise<RestaurantDetail>
   suspendRestaurant(id: string, reason: string): Promise<void>
   reactivateRestaurant(id: string): Promise<void>
+  /** Public (no actor): a restaurant owner asks to join. Rate limited. */
+  submitApplication(input: ApplicationInput): Promise<void>
   listApplications(p: PageParams & { status?: RestaurantApplication['status'] | 'all'; search?: string }): Promise<Page<RestaurantApplication>>
   getApplicationCounts(): Promise<Record<RestaurantApplication['status'], number>>
   approveApplication(id: string): Promise<Restaurant>
@@ -113,7 +117,7 @@ export interface PlatformApi {
   /** Public (no actor). Throws InvitationInvalid. */
   getInvitationByToken(token: string): Promise<InvitationView>
   /** Public (no actor). The password is validated, never stored (Phase 6: Supabase Auth). */
-  acceptInvitation(p: { token: string; fullName: string; password: string }): Promise<void>
+  acceptInvitation(p: { token: string; fullName: string; password: string }): Promise<'accepted' | 'confirm_email'>
   suspendAdministrator(userId: string, reason: string): Promise<void>
   reactivateAdministrator(userId: string): Promise<void>
   updateAdministratorPermissions(userId: string, restaurantId: string | null, permissions: string[]): Promise<void>
@@ -132,6 +136,9 @@ export interface PlatformApi {
   resetDemoData(): Promise<void>
 }
 
+export interface ApplicationInput {
+  restaurant_name: string; owner_name: string; email: string; phone: string; city: string; address: string; category: string; message: string
+}
 export interface PublicBranding { name: string; slogan: string; logo_url: string | null }
 
 /** Fields a restaurant member may change. Branding keys need branding.manage, everything else settings.manage. */
@@ -157,6 +164,7 @@ export interface ProductInput {
   image_url: string | null; is_available: boolean; is_popular: boolean
 }
 export type ProductPatch = Partial<ProductInput>
+export type PromotionInput = Omit<Promotion, 'id' | 'restaurant_id' | 'created_at' | 'updated_at'>
 export interface RestaurantDashboard {
   today: { orders: number; pending: number; preparing: number; completed: number; revenue: number | null }
   revenueSeries: SeriesPoint[] | null
@@ -199,6 +207,11 @@ export interface RestaurantApi {
   listCustomers(restaurantId: string): Promise<Customer[]>
   getCustomer(restaurantId: string, customerId: string): Promise<CustomerDetail>
   listStaff(restaurantId: string): Promise<AdminListItem[]>
+  /** promotions.manage. All four verify tenant ownership: foreign ids fail with RuleError('not_found'). */
+  listPromotions(restaurantId: string): Promise<Promotion[]>
+  createPromotion(restaurantId: string, input: PromotionInput): Promise<Promotion>
+  updatePromotion(restaurantId: string, id: string, patch: Partial<PromotionInput>): Promise<Promotion>
+  deletePromotion(restaurantId: string, id: string): Promise<void>
 }
 
 // ---- Phase 4: orders, tables, public ordering ----
@@ -242,8 +255,21 @@ export interface PublicRestaurant {
   id: string; name: string; slug: string; logo_url: string | null; cover_image_url: string | null; description: string
   primary_color: string; secondary_color: string; address: string; phone: string; social_links: Record<string, string>
   opening_hours: Restaurant['opening_hours']; delivery: Restaurant['delivery']; is_open: boolean
+  category: string; today_hours: PublicHoursToday
 }
-export interface PublicMenu { restaurant: PublicRestaurant; categories: Category[]; products: Product[] }
+export interface PublicHoursToday { open: string; close: string; closed: boolean }
+/** Public listing card. Only fields safe for anonymous visitors: no owner, staff emails, plan or internal settings. */
+export interface PublicRestaurantCard {
+  slug: string; name: string; category: string; description: string; address: string
+  logo_url: string | null; cover_image_url: string | null; primary_color: string; secondary_color: string
+  is_open: boolean; today_hours: PublicHoursToday
+  delivery: { enabled: boolean; fee: number; min_order: number }
+}
+export interface PublicRestaurantFilters { search?: string; category?: string; openNow?: boolean; sort?: 'popular' | 'name' }
+export interface PublicDish { id: string; name: string; description: string; price: number; image_url: string | null; restaurant_name: string; restaurant_slug: string }
+export interface PublicHome { featured: PublicRestaurantCard[]; popularDishes: PublicDish[] }
+/** `promotions`: only the ones running right now. */
+export interface PublicMenu { restaurant: PublicRestaurant; categories: Category[]; products: Product[]; promotions: Promotion[] }
 export interface PublicOrderInput {
   slug: string
   tableId?: string | null
@@ -254,13 +280,17 @@ export interface PublicOrderInput {
 }
 export interface PublicOrderResult { orderId: string; number: number; trackingToken: string }
 export interface PublicTracking {
-  number: number; status: OrderStatus; type: OrderType; restaurant_name: string; created_at: string
+  number: number; status: OrderStatus; type: OrderType; restaurant_name: string; created_at: string; cancel_reason: string | null
   items: { name: string; quantity: number; unit_price: number }[]
-  subtotal: number; delivery_fee: number; total: number
+  subtotal: number; discount: number; delivery_fee: number; total: number
   history: { status: OrderStatus; at: string }[]
 }
 /** Public (no actor): server-side authority. The client never sends prices or totals. */
 export interface PublicApi {
+  /** Active restaurants only. `popular` sorts by real order counts. */
+  listRestaurants(filters: PublicRestaurantFilters): Promise<PublicRestaurantCard[]>
+  /** Popular restaurants (real order counts) and popular dishes (available only, active restaurants only). */
+  getHome(): Promise<PublicHome>
   getRestaurantBySlug(slug: string): Promise<PublicMenu>
   resolveTable(slug: string, tableId: string): Promise<{ id: string; name: string; capacity: number }>
   createOrder(input: PublicOrderInput): Promise<PublicOrderResult>

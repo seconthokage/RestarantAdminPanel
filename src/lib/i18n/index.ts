@@ -15,5 +15,3 @@ export function translate(locale: Locale, key: TKey, vars?: Record<string, strin
   if (typeof cur !== 'string') return key
   return vars ? cur.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`)) : cur
 }
-
-export const intlLocale: Record<Locale, string> = { uz: 'uz-UZ', ru: 'ru-RU' }

@@ -8,7 +8,10 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { QueryError } from '@/components/shared/QueryError'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useOrderCounts, useOrders } from '@/features/orders/hooks'
+import { useNow, useOrderCounts, useOrders } from '@/features/orders/hooks'
+import { NextAction } from '@/features/orders/NextAction'
+import { isActiveStatus } from '@/features/orders/policy'
+import { cn } from '@/lib/utils'
 import { NewOrderSheet } from '@/features/orders/NewOrderSheet'
 import { OrderSheet } from '@/features/orders/OrderSheet'
 import { useRestaurantPerms } from '@/features/restaurant/hooks'
@@ -32,6 +35,7 @@ export default function OrdersPage() {
     status, type: values.type as 'all', date: values.date as DatePreset, search: values.q, page, pageSize: PAGE_SIZE,
   })
   const [creating, setCreating] = useState(false)
+  const now = useNow(30_000)
 
   const head = (
     <PageHeader
@@ -42,24 +46,31 @@ export default function OrdersPage() {
   if (error) return <>{head}<QueryError error={error} onRetry={() => refetch()} /></>
 
   const columns: Column<OrderListItem>[] = [
-    { key: 'no', header: t('o.orders.colNumber'), className: 'tnum font-semibold', cell: (o) => `#${o.number}` },
+    { key: 'no', header: t('o.orders.colNumber'), className: 'tnum font-semibold text-primary-text', cell: (o) => `#${o.number}` },
     { key: 'type', header: t('o.orders.type'), cell: (o) => <span>{t(`o.type.${o.type}`)}{o.table_name ? ` · ${o.table_name}` : ''}</span> },
     { key: 'customer', header: t('o.orders.customer'), cell: (o) => o.customer_name },
     { key: 'items', header: t('o.orders.items'), className: 'tnum', cell: (o) => o.items_count },
     { key: 'status', header: t('o.orders.status'), cell: (o) => <OrderStatusBadge status={o.status} /> },
     { key: 'total', header: t('o.orders.total'), className: 'tnum font-semibold', cell: (o) => formatMoney(o.total) },
-    { key: 'at', header: t('o.orders.time'), className: 'tnum', cell: (o) => formatDate(o.created_at, true) },
+    {
+      key: 'at', header: t('o.orders.time'), className: 'tnum',
+      cell: (o) => {
+        if (!isActiveStatus(o.status)) return formatDate(o.created_at, true)
+        const m = Math.max(0, Math.floor((now - new Date(o.created_at).getTime()) / 60_000))
+        return <span className={cn('font-medium', m >= 25 ? 'text-destructive' : m >= 15 ? 'text-warning' : '')}>{t('o.kitchen.minutes', { n: m })}</span>
+      },
+    },
   ]
   return (
     <>
       {head}
       <Tabs value={status} onValueChange={(v) => set({ status: String(v) })} className="mb-4">
-        <div className="overflow-x-auto">
-          <TabsList>
+        <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+          <TabsList className="h-auto min-h-9 gap-0.5">
             {TABS.map((s) => (
               <TabsTrigger key={s} value={s}>
                 {t(`o.tab.${s}`)}
-                <span className="tnum ml-1.5 text-xs text-muted-foreground">{counts.data?.[s] ?? ''}</span>
+                <span className={cn('tnum ml-1.5 rounded-full px-1.5 text-caption', (counts.data?.[s] ?? 0) > 0 && (s === 'new' || s === 'active') ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground')}>{counts.data?.[s] ?? ''}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -75,6 +86,7 @@ export default function OrdersPage() {
         columns={columns} rows={isLoading ? undefined : data?.items} rowKey={(o) => o.id} isLoading={isLoading} isError={false} onRetry={() => refetch()}
         onRowClick={(o) => set({ open: o.id }, true)} rowLabel={(o) => t('o.orders.orderNo', { n: o.number })}
         filtered={isFiltered && (values.type !== 'all' || values.date !== 'all' || values.q !== '')} onClearFilters={() => clear(['status'])}
+        actions={(o) => <NextAction order={o} />}
         emptyTitle={t('o.orders.emptyTitle')} emptyDescription={t('o.orders.emptyText')}
         emptyAction={can('orders.manage') ? <Button onClick={() => setCreating(true)}><Plus /> {t('o.orders.newOrder')}</Button> : undefined}
         pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}

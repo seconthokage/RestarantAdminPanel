@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, Eye, EyeOff, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff, Mail, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -11,17 +11,19 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { acceptSchema, passwordStrength } from '@/features/administrators/schemas'
+import { reloadSession } from '@/features/auth/init'
 import { useT } from '@/hooks/useT'
 import { toastError } from '@/lib/errors'
 import type { TKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { api } from '@/services'
+import { isDemoMode } from '@/services/mode'
 import { InvitationInvalid } from '@/services/errors'
 import type { InvitationView } from '@/services/types'
 
 interface FV { fullName: string; password: string; confirm: string }
 
-function AcceptForm({ token, invite, onDone }: { token: string; invite: InvitationView; onDone: () => void }) {
+function AcceptForm({ token, invite, onDone }: { token: string; invite: InvitationView; onDone: (r: 'accepted' | 'confirm_email') => void }) {
   const { t, formatDate } = useT()
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -34,8 +36,9 @@ function AcceptForm({ token, invite, onDone }: { token: string; invite: Invitati
   const submit = form.handleSubmit(async (v) => {
     setBusy(true)
     try {
-      await api.acceptInvitation({ token, fullName: v.fullName, password: v.password })
-      onDone()
+      const result = await api.acceptInvitation({ token, fullName: v.fullName, password: v.password })
+      if (result === 'accepted') await reloadSession()
+      onDone(result)
     } catch (e) {
       toastError(t, e)
     } finally {
@@ -80,7 +83,7 @@ function AcceptForm({ token, invite, onDone }: { token: string; invite: Invitati
         <Input id="inv-confirm" type={type} autoComplete="new-password" aria-invalid={!!errors.confirm} {...form.register('confirm')} />
         {errors.confirm && <p className="text-sm text-destructive">{errors.confirm.message}</p>}
       </div>
-      <p className="text-xs text-muted-foreground">{t('sa.adm.invDemoPassword')}</p>
+      {isDemoMode && <p className="text-xs text-muted-foreground">{t('sa.adm.invDemoPassword')}</p>}
       <Button type="submit" className="w-full" disabled={busy}>{busy ? t('sa.adm.invSubmitting') : t('sa.adm.invSubmit')}</Button>
     </form>
   )
@@ -92,13 +95,23 @@ export default function InvitePage() {
   const [sp] = useSearchParams()
   // Read the token once, then drop it from the URL so it does not linger in history / screenshots.
   const [token] = useState(() => sp.get('token') ?? '')
-  const [accepted, setAccepted] = useState(false)
+  const [accepted, setAccepted] = useState<'accepted' | 'confirm_email' | null>(null)
   useEffect(() => { if (sp.has('token')) nav('/invite', { replace: true }) }, [sp, nav])
 
   const q = useQuery({
     queryKey: ['invitation', token], queryFn: () => api.getInvitationByToken(token), retry: false, staleTime: Infinity, gcTime: 0, enabled: !!token && !accepted,
   })
 
+  if (accepted === 'confirm_email') {
+    return (
+      <div role="status" className="space-y-4 text-center">
+        <Mail className="mx-auto size-10 text-info" aria-hidden />
+        <h1 className="text-xl font-bold">{t('sa.adm.confirmEmailTitle')}</h1>
+        <p className="text-sm text-muted-foreground">{t('sa.adm.confirmEmailText')}</p>
+        <Link to="/login" className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}>{t('auth.backToLogin')}</Link>
+      </div>
+    )
+  }
   if (accepted) {
     return (
       <div className="space-y-4 text-center">
@@ -130,5 +143,5 @@ export default function InvitePage() {
     )
   }
 
-  return <AcceptForm token={token} invite={q.data} onDone={() => { toast.success(t('sa.adm.okTitle')); setAccepted(true) }} />
+  return <AcceptForm token={token} invite={q.data} onDone={(r) => { if (r === 'accepted') toast.success(t('sa.adm.okTitle')); setAccepted(r) }} />
 }

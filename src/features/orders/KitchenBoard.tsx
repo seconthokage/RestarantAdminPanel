@@ -31,7 +31,7 @@ function Elapsed({ minutes }: { minutes: number }) {
   const warn = minutes >= WARN_MIN
   const Icon = late ? AlarmClock : Clock
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-lg font-semibold tnum', late ? 'bg-destructive/10 text-destructive' : warn ? 'bg-accent text-accent-foreground' : 'text-muted-foreground')}>
+    <span className={cn('inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xl font-bold tnum', late ? 'bg-destructive/15 text-destructive' : warn ? 'bg-accent text-accent-foreground' : 'bg-muted text-foreground')}>
       <Icon className="size-5" aria-hidden />
       {t('o.kitchen.minutes', { n: minutes })}
       {warn && <span className="text-sm font-medium">{late ? t('o.kitchen.late') : t('o.kitchen.slow')}</span>}
@@ -47,11 +47,11 @@ function KitchenCard({ o, now, perms, busy, fading, onAct }: { o: OrderDetail; n
   return (
     <article
       aria-label={t('o.orders.orderNo', { n: o.number })}
-      className={cn('rounded-xl border bg-card p-4 text-card-foreground', fading && 'pointer-events-none animate-out fade-out duration-1000 fill-mode-forwards motion-reduce:hidden')}
+      className={cn('rise rounded-2xl border bg-card p-4 text-card-foreground', minutes >= LATE_MIN ? 'border-destructive/60 bg-destructive/5' : minutes >= WARN_MIN && 'border-warning/50', fading && 'pointer-events-none animate-out fade-out duration-1000 fill-mode-forwards motion-reduce:hidden')}
     >
       <header className="flex items-start justify-between gap-2">
         <div>
-          <div className="tnum text-3xl font-bold">#{o.number}</div>
+          <div className="tnum text-4xl font-bold tracking-tight text-primary-text">#{o.number}</div>
           <div className="text-lg font-medium">{o.type === 'dine_in' ? (o.table_name ?? t('o.type.dine_in')) : t('o.type.delivery')}</div>
         </div>
         <Elapsed minutes={minutes} />
@@ -66,7 +66,7 @@ function KitchenCard({ o, now, perms, busy, fading, onAct }: { o: OrderDetail; n
       </ul>
       {o.notes && <div className="mt-3 flex items-start gap-1.5 rounded-md bg-accent px-2 py-1.5 text-base font-medium text-accent-foreground"><MessageSquareWarning className="mt-0.5 size-4 shrink-0" aria-hidden />{o.notes}</div>}
       {canMain && main ? (
-        <Button className="mt-4 h-14 w-full text-lg" disabled={busy} onClick={() => onAct(o, main)}>{t(ACTION[main]!)}</Button>
+        <Button className="mt-4 h-16 w-full text-xl font-semibold" disabled={busy} onClick={() => onAct(o, main)}>{t(ACTION[main]!)}</Button>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">{o.status === 'new' ? t('o.kitchen.waitingAccept') : o.status === 'ready' ? t('o.kitchen.waitingPickup') : ''}</p>
       )}
@@ -114,14 +114,14 @@ export function KitchenBoard() {
       </div>
     )
   }
-  const title = (c: (typeof COLS)[number]) => <>{t(`o.kitchen.col_${c.id}`)} <span className="tnum text-muted-foreground">({listOf(c).length})</span></>
+  const title = (c: (typeof COLS)[number]) => <>{t(`o.kitchen.col_${c.id}`)} <span className="tnum opacity-70">({listOf(c).length})</span></>
 
   return (
     <>
       <div className="hidden items-start gap-4 lg:grid lg:grid-cols-3">
         {COLS.map((c) => (
-          <section key={c.id} aria-label={t(`o.kitchen.col_${c.id}`)} className="space-y-3">
-            <h2 className="flex items-center gap-2 text-xl font-semibold"><c.icon className="size-5" aria-hidden />{title(c)}</h2>
+          <section key={c.id} aria-label={t(`o.kitchen.col_${c.id}`)} className="space-y-3 lg:-mx-1">
+            <h2 className="flex items-center gap-2 rounded-xl bg-sunken px-3 py-2.5 text-xl font-semibold"><c.icon className="size-5 text-primary-text" aria-hidden />{title(c)}</h2>
             {body(c)}
           </section>
         ))}

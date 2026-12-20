@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useT } from '@/hooks/useT'
+import { isDemoMode } from '@/services/mode'
 
 /** Shows the raw invite link. It exists only in this component's props: the service never returns it again. */
 export function InviteLinkPanel({ url, email, onDone }: { url: string; email: string; onDone: () => void }) {
@@ -28,7 +29,7 @@ export function InviteLinkPanel({ url, email, onDone }: { url: string; email: st
           </div>
         </div>
         <p className="text-sm">{t('sa.adm.shownOnce')}</p>
-        <p className="flex items-start gap-2 rounded-lg bg-info/10 p-3 text-sm text-info"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{t('sa.adm.demoNote')}</p>
+        {isDemoMode && <p className="flex items-start gap-2 rounded-lg bg-info/10 p-3 text-sm text-info"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{t('sa.adm.demoNote')}</p>}
       </div>
       <div className="flex flex-col gap-2 p-4"><Button type="button" onClick={onDone}>{t('sa.adm.done')}</Button></div>
     </div>

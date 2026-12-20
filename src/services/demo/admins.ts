@@ -228,6 +228,7 @@ export const adminMethods: Pick<PlatformApi,
         activity: [makeLog({ id: profile.id, name: profile.full_name }, 'admin.invitation_accepted', 'profile', profile.id, inv.restaurant_id, { email: inv.email, role: inv.role }), ...s.activity],
       }
     })
+    return 'accepted'
   },
 
   async suspendAdministrator(userId, reason) {
@@ -313,7 +314,7 @@ export const adminMethods: Pick<PlatformApi,
     await wait(80)
     const a = getActor()
     return {
-      userId: a.profile.id, status: a.profile.status, platformRole: a.profile.platform_role, platformPerms: a.platformPerms,
+      profile: db().profiles.find((p) => p.id === a.profile.id)!, userId: a.profile.id, status: a.profile.status, platformRole: a.profile.platform_role, platformPerms: a.platformPerms,
       memberships: a.memberships.filter((m) => m.status === 'active').map((m) => ({ restaurantId: m.restaurant_id, restaurantName: db().restaurants.find((r) => r.id === m.restaurant_id)?.name ?? '', role: m.role, perms: a.restaurantPerms[m.restaurant_id] ?? [] })),
     }
   },

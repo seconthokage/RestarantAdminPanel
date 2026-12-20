@@ -5,7 +5,7 @@ import { LazyChart } from '@/components/charts/LazyChart'
 import { ChartCard } from '@/components/shared/ChartCard'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ErrorState } from '@/components/shared/ErrorState'
-import { StatCard } from '@/components/shared/StatCard'
+import { MetricStrip } from '@/components/shared/StatCard'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -98,10 +98,12 @@ export default function RestaurantDetailPage() {
         {canReactivate(r) && <Gate allowed={can('restaurants.manage')}><Button variant="outline" onClick={() => setAction({ id: r.id, name: r.name, mode: 'reactivate' })}><PlayCircle /> {t('sa.restaurants.reactivate')}</Button></Gate>}
       </div>
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard label={t('sa.restaurants.orders30d')} value={formatNumber(r.orders30d)} />
-        <StatCard label={t('sa.restaurants.gmv30d')} value={formatMoney(r.revenue30d)} />
-        <StatCard label={t('sa.restaurants.avgOrder')} value={formatMoney(aov)} />
+      <div className="mb-4">
+        <MetricStrip items={[
+          { label: t('sa.restaurants.orders30d'), value: formatNumber(r.orders30d) },
+          { label: t('sa.restaurants.gmv30d'), value: formatMoney(r.revenue30d), tone: 'accent' },
+          { label: t('sa.restaurants.avgOrder'), value: formatMoney(aov) },
+        ]} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
