@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useT } from '@/hooks/useT'
@@ -11,6 +10,7 @@ import type { Restaurant } from '@/types/db'
 import { BrandingPreview } from './BrandingPreview'
 import { useSaveBranding } from './hooks'
 import { ImageUploader } from './ImageUploader'
+import { SaveBar, useDirtyReport, type OnDirty } from './SaveBar'
 
 function ColorField({ id, label, value, onChange, disabled }: { id: string; label: string; value: string; onChange: (v: string) => void; disabled: boolean }) {
   const { t } = useT()
@@ -20,7 +20,7 @@ function ColorField({ id, label, value, onChange, disabled }: { id: string; labe
       <Label htmlFor={id}>{label}</Label>
       <div className="flex items-center gap-2">
         <input type="color" aria-label={label} value={valid ? value.toLowerCase() : '#000000'} disabled={disabled} onChange={(e) => onChange(e.target.value.toUpperCase())}
-          className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1 disabled:cursor-not-allowed" />
+          className="h-9 w-12 shrink-0 pointer-coarse:h-11 cursor-pointer rounded-lg border bg-transparent p-1 disabled:cursor-not-allowed" />
         <Input id={id} value={value} disabled={disabled} maxLength={7} spellCheck={false} aria-label={`${label}: ${t('r.settings.branding.hex')}`} aria-invalid={!valid}
           onChange={(e) => onChange(e.target.value.trim().toUpperCase())} className="w-32 font-mono" />
       </div>
@@ -29,7 +29,7 @@ function ColorField({ id, label, value, onChange, disabled }: { id: string; labe
   )
 }
 
-export function BrandingTab({ restaurant: r, canEdit, canProfile }: { restaurant: Restaurant; canEdit: boolean; canProfile: boolean }) {
+export function BrandingTab({ restaurant: r, canEdit, canProfile, onDirty }: { restaurant: Restaurant; canEdit: boolean; canProfile: boolean; onDirty?: OnDirty }) {
   const { t } = useT()
   const save = useSaveBranding()
   const [logo, setLogo] = useState(r.logo_url)
@@ -40,6 +40,7 @@ export function BrandingTab({ restaurant: r, canEdit, canProfile }: { restaurant
 
   const valid = HEX_RE.test(primary) && HEX_RE.test(secondary)
   const dirty = logo !== r.logo_url || cover !== r.cover_image_url || primary !== r.primary_color || secondary !== r.secondary_color
+  useDirtyReport(dirty, onDirty)
   const ratio = HEX_RE.test(primary) ? contrastRatio('#FFFFFF', primary) : null
   const reset = () => { setLogo(r.logo_url); setCover(r.cover_image_url); setPrimary(r.primary_color); setSecondary(r.secondary_color) }
 
@@ -73,16 +74,12 @@ export function BrandingTab({ restaurant: r, canEdit, canProfile }: { restaurant
             <div>{ratio < 4.5 ? t('r.settings.branding.contrastLow') : t('r.settings.branding.contrastOk')}</div>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" disabled={!canEdit || !dirty || !valid || save.isPending} onClick={submit}>{save.isPending ? t('sa.saving') : t('sa.save')}</Button>
-          <Button type="button" variant="outline" disabled={!dirty || save.isPending} onClick={reset}>{t('r.settings.branding.reset')}</Button>
-          {dirty && <span className="text-sm text-muted-foreground">{t('r.settings.branding.dirty')}</span>}
-        </div>
+        <SaveBar dirty={dirty} pending={save.isPending} disabled={!canEdit || !valid} onReset={reset} onSave={submit} />
       </div>
-      <div className="space-y-2 lg:sticky lg:top-20 lg:self-start">
-        <div className="text-sm font-medium">{t('r.settings.branding.preview')}</div>
-        <BrandingPreview name={r.name} description={r.description} logo={logo} cover={cover} primary={valid || HEX_RE.test(primary) ? primary : r.primary_color} secondary={HEX_RE.test(secondary) ? secondary : r.secondary_color} />
-        <p className="text-xs text-muted-foreground">{t('r.settings.branding.previewHint')}</p>
+      <div className="order-first space-y-2 lg:sticky lg:top-20 lg:order-none lg:self-start">
+        <h2 className="text-title">{t('r.settings.branding.preview')}</h2>
+        <BrandingPreview restaurant={r} logo={logo} cover={cover} primary={HEX_RE.test(primary) ? primary : r.primary_color} secondary={HEX_RE.test(secondary) ? secondary : r.secondary_color} />
+        <p className="text-caption text-muted-foreground">{t('r.settings.branding.previewHint')}</p>
       </div>
       <ConfirmDialog
         open={!!remove} onOpenChange={(o) => { if (!o) setRemove(null) }} destructive

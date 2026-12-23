@@ -1,5 +1,7 @@
 import { cRu } from './c.ru'
 import { dRu } from './d.ru'
+import { drRu } from './dr.ru'
+import { dsRu } from './ds.ru'
 import { oRu } from './o.ru'
 import { rRu } from './r.ru'
 import { saRu } from './sa.ru'
@@ -225,4 +227,6 @@ export const ru: Dict<typeof uz> = {
   o: oRu,
   c: cRu,
   d: dRu,
+  dr: drRu,
+  ds: dsRu,
 }

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useListParams } from '@/hooks/useListParams'
 import { useT } from '@/hooks/useT'
+import { COMPACT_LIST } from '@/features/users/compactList'
 import type { InvitationListItem, InvitationStatus } from '@/services/types'
 import { useInvitations, useResendInvitation, useRevokeInvitation, usePermissions } from './hooks'
 import { InviteLinkPanel } from './InviteLinkPanel'
@@ -29,39 +30,47 @@ export function InvitationsTab() {
   const [resendRow, setResendRow] = useState<InvitationListItem | null>(null)
   const [link, setLink] = useState<{ url: string; email: string } | null>(null)
 
+  const phone = (label: string) => <span className="md:hidden">{label}: </span>
   const columns: Column<InvitationListItem>[] = [
-    { key: 'email', header: t('sa.adm.email'), cell: (i) => <span className="break-all font-medium">{i.email}</span> },
-    { key: 'role', header: t('sa.users.colRole'), cell: (i) => t(`roles.${i.role}`) },
-    { key: 'restaurant', header: t('common.restaurant'), cell: (i) => i.restaurant_name ?? '—' },
-    { key: 'by', header: t('sa.adm.colInvitedBy'), cell: (i) => i.invited_by_name },
+    { key: 'email', header: t('sa.adm.email'), cell: (i) => <span className="break-all font-semibold">{i.email}</span> },
     { key: 'status', header: t('sa.colStatus'), cell: (i) => <StatusBadge status={i.status} /> },
-    { key: 'expires', header: t('sa.adm.colExpires'), className: 'tnum', cell: (i) => formatDate(i.expires_at) },
-    { key: 'created', header: t('sa.adm.colInvited'), className: 'tnum', cell: (i) => formatDate(i.created_at) },
+    { key: 'role', header: t('sa.users.colRole'), cell: (i) => (
+      <div className="min-w-0">
+        <div className="font-medium">{t(`roles.${i.role}`)}</div>
+        {i.restaurant_name && <div className="truncate text-caption text-muted-foreground">{i.restaurant_name}</div>}
+      </div>
+    ) },
+    { key: 'by', header: t('sa.adm.colInvitedBy'), className: 'hidden xl:table-cell', cell: (i) => <span className="text-muted-foreground">{phone(t('sa.adm.colInvitedBy'))}{i.invited_by_name}</span> },
+    { key: 'created', header: t('sa.adm.colInvited'), className: 'hidden tnum xl:table-cell', cell: (i) => <span className="tnum text-muted-foreground">{phone(t('sa.adm.colInvited'))}{formatDate(i.created_at)}</span> },
+    { key: 'expires', header: t('sa.adm.colExpires'), className: 'tnum', cell: (i) => <span className="tnum text-muted-foreground">{phone(t('sa.adm.colExpires'))}{formatDate(i.expires_at)}</span> },
   ]
 
   return (
     <>
       <DataTableToolbar key={resetKey} defaultValue={values.q} onSearchChange={(q) => set({ q })} placeholder={t('sa.adm.invitationsSearch')}>
         <FilterSelect label={t('sa.filters.status')} value={values.status} onChange={(status) => set({ status })}
+          className="min-w-0 flex-1 sm:w-48 sm:flex-none"
           options={[{ value: 'all', label: t('sa.filters.allStatuses') }, ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]} />
       </DataTableToolbar>
-      <DataTable
-        columns={columns} rows={data?.items} rowKey={(i) => i.id} isLoading={isLoading} isError={isError} onRetry={() => refetch()}
-        filtered={isFiltered} onClearFilters={() => clear(['tab'])}
-        emptyTitle={t('sa.adm.invitationsEmptyTitle')} emptyDescription={t('sa.adm.invitationsEmptyText')}
-        pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
-        actions={(i) => i.status === 'pending' && actor && canInviteRole(actor, i.role, i.restaurant_id) ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label={t('sa.table.rowActions', { name: i.email })}>
-              <MoreHorizontal className="size-4" aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setResendRow(i)}><Send /> {t('sa.adm.actResend')}</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setRevokeRow(i)}><Ban /> {t('sa.adm.actRevoke')}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-      />
+      <div className={COMPACT_LIST}>
+        <DataTable
+          columns={columns} rows={data?.items} rowKey={(i) => i.id} isLoading={isLoading} isError={isError} onRetry={() => refetch()}
+          filtered={isFiltered} onClearFilters={() => clear(['tab'])}
+          emptyTitle={t('sa.adm.invitationsEmptyTitle')} emptyDescription={t('sa.adm.invitationsEmptyText')}
+          pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
+          actions={(i) => i.status === 'pending' && actor && canInviteRole(actor, i.role, i.restaurant_id) ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex size-9 items-center justify-center rounded-lg hover:bg-muted" aria-label={t('sa.table.rowActions', { name: i.email })}>
+                <MoreHorizontal className="size-4" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setResendRow(i)}><Send /> {t('sa.adm.actResend')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setRevokeRow(i)}><Ban /> {t('sa.adm.actRevoke')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        />
+      </div>
       <ConfirmDialog
         open={!!revokeRow} onOpenChange={(o) => { if (!o) setRevokeRow(null) }}
         title={t('sa.adm.revokeTitle', { email: revokeRow?.email ?? '' })} description={t('sa.adm.revokeText')} confirmLabel={t('sa.adm.actRevoke')} destructive

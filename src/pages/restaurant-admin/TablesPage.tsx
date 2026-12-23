@@ -133,7 +133,7 @@ export default function TablesPage() {
       <ConfirmDialog
         open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null) }} destructive
         title={t('o.tables.deleteTitle', { name: deleting?.name ?? '' })} description={t('o.tables.deleteText')} confirmLabel={t('r.delete')}
-        onConfirm={async () => { try { await del.mutateAsync(deleting!.id) } catch (e) { throw e } }}
+        onConfirm={() => del.mutateAsync(deleting!.id)}
       />
     </>
   )

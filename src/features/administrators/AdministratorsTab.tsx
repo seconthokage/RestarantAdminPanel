@@ -10,6 +10,8 @@ import { useAdmins } from '@/features/admins/hooks'
 import { PersonCell } from '@/features/users/PersonCell'
 import { useListParams } from '@/hooks/useListParams'
 import { useT } from '@/hooks/useT'
+import { COMPACT_LIST } from '@/features/users/compactList'
+import { cn } from '@/lib/utils'
 import type { AdminListItem, AdminRole } from '@/services/types'
 import type { Profile } from '@/types/db'
 import { AdminActivitySheet } from './AdminActivitySheet'
@@ -40,10 +42,14 @@ export function AdministratorsTab() {
 
   const columns: Column<AdminListItem>[] = [
     { key: 'name', header: t('sa.users.colName'), cell: (p) => <PersonCell name={p.full_name} email={p.email} /> },
-    { key: 'role', header: t('sa.users.colRole'), cell: (p) => t(`roles.${p.role}`) },
-    { key: 'restaurant', header: t('common.restaurant'), cell: (p) => p.restaurant_name ?? '—' },
+    { key: 'role', header: t('sa.users.colRole'), cell: (p) => (
+      <div className="min-w-0">
+        <div className={cn('font-medium', p.role === 'super_admin' && 'text-primary-text')}>{t(`roles.${p.role}`)}</div>
+        {p.restaurant_name && <div className="truncate text-caption text-muted-foreground">{p.restaurant_name}</div>}
+      </div>
+    ) },
     { key: 'status', header: t('sa.colStatus'), cell: (p) => <StatusBadge status={p.status} /> },
-    { key: 'last', header: t('sa.users.colLastSignIn'), className: 'tnum', cell: (p) => (p.last_sign_in_at ? formatDate(p.last_sign_in_at, true) : t('sa.users.never')) },
+    { key: 'last', header: t('sa.users.colLastSignIn'), className: 'tnum', cell: (p) => <span className="tnum text-muted-foreground"><span className="md:hidden">{t('sa.users.colLastSignIn')}: </span>{p.last_sign_in_at ? formatDate(p.last_sign_in_at, true) : t('sa.users.never')}</span> },
   ]
 
   const dialog = confirm && {
@@ -56,30 +62,35 @@ export function AdministratorsTab() {
     <>
       <DataTableToolbar key={resetKey} defaultValue={values.q} onSearchChange={(q) => set({ q })} placeholder={t('sa.users.searchPlaceholder')}>
         <FilterSelect label={t('sa.filters.role')} value={values.role} onChange={(role) => set({ role })}
+          className="min-w-0 flex-1 sm:w-48 sm:flex-none"
           options={[{ value: 'all', label: t('sa.filters.allRoles') }, ...ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))]} />
         <FilterSelect label={t('sa.filters.status')} value={values.status} onChange={(status) => set({ status })}
+          className="min-w-0 flex-1 sm:w-48 sm:flex-none"
           options={[{ value: 'all', label: t('sa.filters.allStatuses') }, ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]} />
       </DataTableToolbar>
-      <DataTable
-        columns={columns} rows={data?.items} rowKey={(p) => `${p.id}:${p.role}:${p.restaurant_id ?? ''}`} isLoading={isLoading} isError={isError} onRetry={() => refetch()}
-        filtered={isFiltered} onClearFilters={() => clear(['tab'])}
-        emptyTitle={t('sa.admins.emptyTitle')} emptyDescription={t('sa.admins.emptyText')}
-        pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
-        actions={(r) => manageable(r) ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label={t('sa.table.rowActions', { name: r.full_name })}>
-              <MoreHorizontal className="size-4" aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setEdit(r)}><ShieldCheck /> {t('sa.adm.actEdit')}</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setActivity({ id: r.id, name: r.full_name })}><History /> {t('sa.adm.actActivity')}</DropdownMenuItem>
-              {r.status === 'active' && <DropdownMenuItem onClick={() => setConfirm({ kind: 'suspend', row: r })}><PauseCircle /> {t('sa.adm.actSuspend')}</DropdownMenuItem>}
-              {r.status === 'suspended' && <DropdownMenuItem onClick={() => setConfirm({ kind: 'reactivate', row: r })}><PlayCircle /> {t('sa.adm.actReactivate')}</DropdownMenuItem>}
-              {r.member_id && <DropdownMenuItem onClick={() => setConfirm({ kind: 'remove', row: r })}><UserMinus /> {t('sa.adm.actRemove')}</DropdownMenuItem>}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-      />
+      <div className={COMPACT_LIST}>
+        <DataTable
+          columns={columns} rows={data?.items} rowKey={(p) => `${p.id}:${p.role}:${p.restaurant_id ?? ''}`} isLoading={isLoading} isError={isError} onRetry={() => refetch()}
+          rowClassName={(p) => (p.status === 'suspended' ? 'border-destructive/40 bg-destructive/5' : undefined)}
+          filtered={isFiltered} onClearFilters={() => clear(['tab'])}
+          emptyTitle={t('sa.admins.emptyTitle')} emptyDescription={t('sa.admins.emptyText')}
+          pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
+          actions={(r) => manageable(r) ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex size-9 items-center justify-center rounded-lg hover:bg-muted" aria-label={t('sa.table.rowActions', { name: r.full_name })}>
+                <MoreHorizontal className="size-4" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setEdit(r)}><ShieldCheck /> {t('sa.adm.actEdit')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setActivity({ id: r.id, name: r.full_name })}><History /> {t('sa.adm.actActivity')}</DropdownMenuItem>
+                {r.status === 'active' && <DropdownMenuItem onClick={() => setConfirm({ kind: 'suspend', row: r })}><PauseCircle /> {t('sa.adm.actSuspend')}</DropdownMenuItem>}
+                {r.status === 'suspended' && <DropdownMenuItem onClick={() => setConfirm({ kind: 'reactivate', row: r })}><PlayCircle /> {t('sa.adm.actReactivate')}</DropdownMenuItem>}
+                {r.member_id && <DropdownMenuItem onClick={() => setConfirm({ kind: 'remove', row: r })}><UserMinus /> {t('sa.adm.actRemove')}</DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        />
+      </div>
       <EditPermissionsSheet target={edit} actor={actor} onClose={() => setEdit(null)} />
       <AdminActivitySheet user={activity} onClose={() => setActivity(null)} />
       <ConfirmDialog

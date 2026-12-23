@@ -40,7 +40,7 @@ export default function AdminsPage() {
         )}
       />
       <Tabs value={tab} onValueChange={(v) => setSp(v === 'admins' ? {} : { tab: String(v) }, { replace: true })}>
-        <TabsList aria-label={t('sa.adm.tabsLabel')} className="mb-4 max-w-full overflow-x-auto">
+        <TabsList aria-label={t('sa.adm.tabsLabel')} className="mb-4 w-full max-w-full justify-start overflow-x-auto overflow-y-hidden sm:w-fit">
           <TabsTrigger value="admins">{t('sa.adm.tabAdmins')}</TabsTrigger>
           <TabsTrigger value="invitations">{t('sa.adm.tabInvitations')}</TabsTrigger>
           <TabsTrigger value="roles">{t('sa.adm.tabRoles')}</TabsTrigger>

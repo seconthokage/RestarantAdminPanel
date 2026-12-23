@@ -1,5 +1,10 @@
+import { History, SearchX } from 'lucide-react'
 import { useState } from 'react'
-import { DataTable, type Column } from '@/components/shared/DataTable'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { ErrorState } from '@/components/shared/ErrorState'
+import { PanelSkeleton } from '@/components/shared/Skeletons'
+import { TablePagination } from '@/components/shared/TablePagination'
+import { Button } from '@/components/ui/button'
 import { DataTableToolbar } from '@/components/shared/DataTableToolbar'
 import { FilterSelect } from '@/components/shared/FilterSelect'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -7,6 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { useListParams } from '@/hooks/useListParams'
 import { useT } from '@/hooks/useT'
 import { useActionLabel } from '@/features/activity/ActivityLabel'
+import { ActivityTimeline } from '@/features/activity/ActivityTimeline'
 import { useActivity } from '@/features/activity/hooks'
 import { ACTIVITY_ACTIONS, entityName, safeMetadata } from '@/features/activity/utils'
 import type { ActivityListItem, ActivityPeriod } from '@/services/types'
@@ -24,13 +30,6 @@ export default function ActivityPage() {
 
   const entityLabel = (a: ActivityListItem) => [t(`sa.activity.entity_${a.entity_type}` as 'sa.activity.entity_restaurant'), entityName(a)].filter(Boolean).join(': ')
 
-  const columns: Column<ActivityListItem>[] = [
-    { key: 'time', header: t('sa.activity.colTime'), className: 'tnum whitespace-nowrap', cell: (a) => formatDate(a.created_at, true) },
-    { key: 'actor', header: t('sa.activity.colActor'), cell: (a) => a.actor_name },
-    { key: 'action', header: t('sa.activity.colAction'), cell: (a) => <span className="font-medium">{actionLabel(a.action)}</span> },
-    { key: 'entity', header: t('sa.activity.colEntity'), cell: (a) => entityLabel(a) },
-    { key: 'restaurant', header: t('common.restaurant'), cell: (a) => a.restaurant_name ?? '—' },
-  ]
   const meta = selected ? safeMetadata(selected.metadata) : []
 
   return (
@@ -42,13 +41,21 @@ export default function ActivityPage() {
         <FilterSelect label={t('sa.activity.period')} value={values.period} onChange={(period) => set({ period })}
           options={PERIODS.map((p) => ({ value: p, label: t(`sa.activity.period_${p}` as 'sa.activity.period_all') }))} />
       </DataTableToolbar>
-      <DataTable
-        columns={columns} rows={data?.items} rowKey={(a) => a.id} isLoading={isLoading} isError={isError} onRetry={() => refetch()}
-        onRowClick={setSelected} rowLabel={(a) => actionLabel(a.action)}
-        filtered={isFiltered} onClearFilters={() => clear()}
-        emptyTitle={t('sa.activity.emptyTitle')} emptyDescription={t('sa.activity.emptyText')}
-        pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
-      />
+      {isError ? (
+        <ErrorState onRetry={() => refetch()} />
+      ) : isLoading || !data ? (
+        <div aria-busy="true"><PanelSkeleton rows={8} /></div>
+      ) : data.items.length === 0 ? (
+        isFiltered ? (
+          <EmptyState icon={SearchX} title={t('sa.table.noResults')} description={t('sa.table.noResultsHint')}
+            action={<Button variant="outline" onClick={() => clear()}>{t('sa.table.clearFilters')}</Button>} />
+        ) : <EmptyState icon={History} title={t('sa.activity.emptyTitle')} description={t('sa.activity.emptyText')} />
+      ) : (
+        <>
+          <ActivityTimeline items={data.items} entityLabel={entityLabel} onSelect={setSelected} />
+          {data.total > 0 && <TablePagination page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage} />}
+        </>
+      )}
       <Sheet open={!!selected} onOpenChange={(o) => { if (!o) setSelected(null) }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-md">
           {selected && (
@@ -58,6 +65,10 @@ export default function ActivityPage() {
                 <SheetDescription>{selected.actor_name} · {formatDate(selected.created_at, true)}</SheetDescription>
               </SheetHeader>
               <div className="px-4">
+                <dl className="mb-4 space-y-2 border-b pb-4 text-sm">
+                  <div><dt className="text-caption text-muted-foreground">{t('sa.activity.colEntity')}</dt><dd className="[overflow-wrap:anywhere]">{entityLabel(selected)}</dd></div>
+                  <div><dt className="text-caption text-muted-foreground">{t('common.restaurant')}</dt><dd>{selected.restaurant_name ?? '—'}</dd></div>
+                </dl>
                 <h3 className="mb-1 text-sm font-medium">{t('sa.activity.details')}</h3>
                 {meta.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('sa.activity.noDetails')}</p>

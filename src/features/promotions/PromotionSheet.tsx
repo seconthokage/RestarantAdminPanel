@@ -9,7 +9,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { useCreatePromotion, useUpdatePromotion } from '@/features/restaurant/hooks'
 import { useT } from '@/hooks/useT'
 import type { TKey } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import type { Promotion } from '@/types/db'
+import { conditionText } from './condition'
+import { promotionStatus } from './policy'
 import { promotionSchema } from './schemas'
 
 type FV = { title: string; description: string; discount_percent: number; min_order: number; order_type: Promotion['order_type']; starts_at: string; ends_at: string; is_active: boolean }
@@ -20,7 +23,7 @@ const toLocal = (iso: string) => { const d = new Date(iso); return `${d.getFullY
 const toIso = (local: string) => (local ? new Date(local).toISOString() : '')
 
 function PromotionForm({ promotion, onClose }: { promotion: Promotion | null; onClose: () => void }) {
-  const { t } = useT()
+  const { t, formatMoney, formatDate } = useT()
   const create = useCreatePromotion()
   const update = useUpdatePromotion()
   const form = useForm<FV>({
@@ -32,6 +35,12 @@ function PromotionForm({ promotion, onClose }: { promotion: Promotion | null; on
   })
   const { errors } = form.formState
   const pending = create.isPending || update.isPending
+
+  const live = form.watch()
+  const condition = conditionText(live, t, formatMoney)
+  const starts = toIso(live.starts_at)
+  const ends = toIso(live.ends_at)
+  const periodOk = !!starts && (!ends || ends > starts)
 
   // Validated with the same schema the service uses; errors are mapped back onto the fields.
   const submit = form.handleSubmit(async (v) => {
@@ -97,7 +106,15 @@ function PromotionForm({ promotion, onClose }: { promotion: Promotion | null; on
           <Switch id="pm-active" checked={form.watch('is_active')} onCheckedChange={(v) => form.setValue('is_active', v)} />
         </div>
       </div>
-      <SheetFooter>
+      <div className="mx-4 rounded-lg border bg-sunken p-3" aria-live="polite">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 text-label text-muted-foreground">
+          <span>{t('dr.promo.previewTitle')}</span>
+          {periodOk && <span>{t(`r.promo.status.${promotionStatus({ is_active: live.is_active, starts_at: starts, ends_at: ends || null })}`)}</span>}
+        </div>
+        <p className={cn('tnum mt-1 text-sm [overflow-wrap:anywhere]', !condition && 'text-muted-foreground')}>{condition ?? t('dr.promo.previewEmpty')}</p>
+        {periodOk && <p className="tnum mt-1 text-caption text-muted-foreground">{formatDate(starts, true)} — {ends ? formatDate(ends, true) : t('r.promo.noEnd')}</p>}
+      </div>
+      <SheetFooter className="pt-3">
         <Button type="submit" disabled={pending}>{pending ? t('sa.saving') : t('sa.save')}</Button>
         <Button type="button" variant="outline" onClick={onClose} disabled={pending}>{t('common.cancel')}</Button>
       </SheetFooter>
@@ -111,7 +128,7 @@ export function PromotionSheet({ target, onClose }: { target: Promotion | 'new' 
   const promotion = target && target !== 'new' ? target : null
   return (
     <Sheet open={!!target} onOpenChange={(o) => { if (!o) onClose() }}>
-      <SheetContent className="w-full sm:max-w-lg">
+      <SheetContent className="w-full data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         <SheetHeader><SheetTitle>{promotion ? t('r.promo.editTitle') : t('r.promo.createTitle')}</SheetTitle></SheetHeader>
         {target && <PromotionForm key={promotion?.id ?? 'new'} promotion={promotion} onClose={onClose} />}
       </SheetContent>

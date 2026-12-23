@@ -40,11 +40,13 @@ interface Props<T> {
   emptyAction?: ReactNode
   pagination?: { page: number; pageSize: number; total: number; onPageChange: (p: number) => void }
   skeletonRows?: number
+  /** Extra classes for one row, desktop and phone (e.g. dim suspended rows). */
+  rowClassName?: (row: T) => string | undefined
 }
 
 export function DataTable<T>({
   columns, rows, rowKey, isLoading, isError, onRetry, sort, onSort, onRowClick, rowLabel, actions, filtered, onClearFilters,
-  emptyTitle, emptyDescription, emptyAction, pagination, skeletonRows = 8,
+  emptyTitle, emptyDescription, emptyAction, pagination, skeletonRows = 8, rowClassName,
 }: Props<T>) {
   const { t } = useT()
   const sortable = columns.filter((c) => c.sortKey)
@@ -134,7 +136,7 @@ export function DataTable<T>({
             {rows.map((row) => (
               <TableRow
                 key={rowKey(row)}
-                className={cn(onRowClick && 'cursor-pointer focus-visible:bg-muted/50 focus-visible:outline-none')}
+                className={cn(onRowClick && 'cursor-pointer focus-visible:bg-muted/50 focus-visible:outline-none', rowClassName?.(row))}
                 tabIndex={onRowClick ? 0 : undefined}
                 aria-label={onRowClick ? rowLabel?.(row) : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
@@ -152,7 +154,7 @@ export function DataTable<T>({
         {rows.map((row) => (
           <li
             key={rowKey(row)}
-            className={cn('rounded-xl border bg-card p-3', onRowClick && 'cursor-pointer')}
+            className={cn('rounded-xl border bg-card p-3', onRowClick && 'cursor-pointer', rowClassName?.(row))}
             tabIndex={onRowClick ? 0 : undefined}
             aria-label={onRowClick ? rowLabel?.(row) : undefined}
             onClick={onRowClick ? () => onRowClick(row) : undefined}

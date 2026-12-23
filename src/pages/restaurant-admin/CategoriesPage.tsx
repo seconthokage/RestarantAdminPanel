@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { FilterSelect } from '@/components/shared/FilterSelect'
 import { Gate } from '@/components/shared/Gate'
 import { PageHeader } from '@/components/shared/PageHeader'
+import { Panel } from '@/components/shared/Panel'
 import { QueryError } from '@/components/shared/QueryError'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -16,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useT } from '@/hooks/useT'
+import { cn } from '@/lib/utils'
 import type { TKey } from '@/lib/i18n'
 import {
   useCategories, useCreateCategory, useDeleteCategory, useMoveCategory, useProducts, useRestaurantPerms, useUpdateCategory,
@@ -101,17 +103,25 @@ export default function CategoriesPage() {
   const [blocked, setBlocked] = useState<Category | null>(null)
 
   const counts = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const p of products.data ?? []) m.set(p.category_id, (m.get(p.category_id) ?? 0) + 1)
+    const m = new Map<string, { all: number; available: number }>()
+    for (const p of products.data ?? []) {
+      const n = m.get(p.category_id) ?? { all: 0, available: 0 }
+      n.all++
+      if (p.is_available) n.available++
+      m.set(p.category_id, n)
+    }
     return m
   }, [products.data])
+  const countOf = (id: string) => counts.get(id)?.all ?? 0
 
   const head = (
-    <PageHeader title={t('rnav.categories')} actions={<Gate allowed={manage}><Button onClick={() => setEdit('new')}><Plus /> {t('r.cats.add')}</Button></Gate>} />
+    <PageHeader title={t('rnav.categories')} description={t('dr.cats.hint')} actions={<Gate allowed={manage}><Button onClick={() => setEdit('new')}><Plus /> {t('r.cats.add')}</Button></Gate>} />
   )
   if (cats.error) return <>{head}<QueryError error={cats.error} onRetry={() => cats.refetch()} /></>
   if (cats.isLoading || !cats.data) return <>{head}<div className="space-y-2" aria-busy="true">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div></>
   const list = cats.data
+  // Same rule as the public menu: active sections that have at least one available dish.
+  const guest = list.filter((c) => c.is_active && (counts.get(c.id)?.available ?? 0) > 0)
 
   return (
     <>
@@ -119,31 +129,54 @@ export default function CategoriesPage() {
       {list.length === 0 ? (
         <EmptyState icon={Tags} title={t('r.cats.emptyTitle')} description={t('r.cats.emptyText')} action={manage ? <Button onClick={() => setEdit('new')}><Plus /> {t('r.cats.add')}</Button> : undefined} />
       ) : (
-        <ul className="space-y-2">
-          {list.map((c, i) => (
-            <li key={c.id}>
-              <Card className="flex-row flex-wrap items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{c.name}</div>
-                  <div className="text-xs text-muted-foreground">{t('r.cats.products', { n: counts.get(c.id) ?? 0 })}</div>
-                </div>
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={c.is_active} disabled={!manage || update.isPending} aria-label={`${c.name}: ${t('r.cats.active')}`} onCheckedChange={(v) => update.mutate({ id: c.id, patch: { is_active: v } })} />
-                  <span className="hidden sm:inline">{t('r.cats.active')}</span>
-                </label>
-                <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" disabled={!manage || i === 0 || move.isPending} aria-label={`${c.name}: ${t('r.cats.up')}`} onClick={() => move.mutate({ id: c.id, direction: 'up' })}><ArrowUp /></Button>
-                  <Button variant="ghost" size="icon" disabled={!manage || i === list.length - 1 || move.isPending} aria-label={`${c.name}: ${t('r.cats.down')}`} onClick={() => move.mutate({ id: c.id, direction: 'down' })}><ArrowDown /></Button>
-                  <Button variant="ghost" size="icon" disabled={!manage} aria-label={`${c.name}: ${t('r.edit')}`} onClick={() => setEdit(c)}><Pencil /></Button>
-                  <Button variant="ghost" size="icon" disabled={!manage} aria-label={`${c.name}: ${t('r.delete')}`} onClick={() => ((counts.get(c.id) ?? 0) > 0 ? setBlocked(c) : setConfirm(c))}><Trash2 /></Button>
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <Card className="gap-0 py-0">
+            <ol className="divide-y">
+              {list.map((c, i) => {
+                const total = countOf(c.id)
+                const off = total - (counts.get(c.id)?.available ?? 0)
+                return (
+                  <li key={c.id} className={cn('flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5', !c.is_active && 'bg-sunken')}>
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <span aria-hidden className={cn('tnum flex size-8 shrink-0 items-center justify-center rounded-lg border text-label', c.is_active ? 'text-primary-text' : 'text-muted-foreground')}>{i + 1}</span>
+                      <div className="min-w-0">
+                        <h2 className={cn('text-title [overflow-wrap:anywhere]', !c.is_active && 'text-muted-foreground')}>{c.name}</h2>
+                        <p className="tnum text-caption text-muted-foreground">{t('r.cats.products', { n: total })}{off > 0 && ` · ${t('dr.cats.unavailable', { n: off })}`}</p>
+                        {products.data && c.is_active && total - off === 0 && <p className="text-caption text-warning">{t('dr.cats.noDishes')}</p>}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="flex min-h-11 items-center gap-2.5 text-label sm:w-32">
+                        <Switch checked={c.is_active} disabled={!manage || update.isPending} aria-label={`${c.name}: ${t('r.cats.active')}`} onCheckedChange={(v) => update.mutate({ id: c.id, patch: { is_active: v } })} />
+                        <span className={c.is_active ? '' : 'text-muted-foreground'}>{c.is_active ? t('dr.cats.shown') : t('dr.cats.hidden')}</span>
+                      </label>
+                      <div className="flex items-center">
+                        <Button variant="ghost" size="icon" disabled={!manage || i === 0 || move.isPending} aria-label={`${c.name}: ${t('r.cats.up')}`} onClick={() => move.mutate({ id: c.id, direction: 'up' })}><ArrowUp /></Button>
+                        <Button variant="ghost" size="icon" disabled={!manage || i === list.length - 1 || move.isPending} aria-label={`${c.name}: ${t('r.cats.down')}`} onClick={() => move.mutate({ id: c.id, direction: 'down' })}><ArrowDown /></Button>
+                        <Button variant="ghost" size="icon" disabled={!manage} aria-label={`${c.name}: ${t('r.edit')}`} onClick={() => setEdit(c)}><Pencil /></Button>
+                        <Button variant="ghost" size="icon" disabled={!manage} aria-label={`${c.name}: ${t('r.delete')}`} onClick={() => (countOf(c.id) > 0 ? setBlocked(c) : setConfirm(c))}><Trash2 /></Button>
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          </Card>
+          {products.data && (
+            <Panel title={t('dr.cats.guestTitle')} description={t('dr.cats.guestHint')} className="lg:sticky lg:top-20">
+              {guest.length === 0 ? <p className="text-sm text-muted-foreground">{t('dr.cats.guestEmpty')}</p> : (
+                <ul className="flex flex-wrap gap-1.5">
+                  {guest.map((c, i) => (
+                    <li key={c.id} className={cn('rounded-full px-3 py-1.5 text-label [overflow-wrap:anywhere]', i === 0 ? 'bg-accent text-accent-foreground' : 'border')}>{c.name}</li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          )}
+        </div>
       )}
       <NameDialog key={typeof edit === 'object' && edit ? edit.id : edit ?? 'x'} target={edit} onClose={() => setEdit(null)} />
-      <MoveDialog key={blocked?.id ?? 'x'} cat={blocked} others={list.filter((c) => c.id !== blocked?.id)} count={blocked ? counts.get(blocked.id) ?? 0 : 0} onClose={() => setBlocked(null)} />
+      <MoveDialog key={blocked?.id ?? 'x'} cat={blocked} others={list.filter((c) => c.id !== blocked?.id)} count={blocked ? countOf(blocked.id) : 0} onClose={() => setBlocked(null)} />
       <ConfirmDialog
         open={!!confirm} onOpenChange={(o) => { if (!o) setConfirm(null) }} destructive
         title={t('r.cats.deleteTitle', { name: confirm?.name ?? '' })} description={t('r.cats.deleteText')} confirmLabel={t('r.delete')}

@@ -15,6 +15,8 @@ import { RestaurantAvatar } from '@/features/restaurants/RestaurantAvatar'
 import { StatusDialog, type StatusAction } from '@/features/restaurants/StatusDialog'
 import { RESTAURANT_STATUSES, canReactivate, canSuspend } from '@/features/restaurants/utils'
 import { usePlans } from '@/features/subscriptions/hooks'
+import { COMPACT_LIST } from '@/features/users/compactList'
+import { cn } from '@/lib/utils'
 import type { RestaurantListItem } from '@/services/types'
 
 const DEFAULTS = { q: '', status: 'all', plan: 'all', sort: 'created_at', dir: 'desc' }
@@ -34,22 +36,25 @@ export default function RestaurantsPage() {
   }
   const { data, isLoading, isError, refetch } = useRestaurants(params)
 
+  // Column order doubles as the phone list: name, then status / plan / owner / orders / date on a wrapping line.
   const columns: Column<RestaurantListItem>[] = [
     {
       key: 'name', header: t('sa.restaurants.colName'), sortKey: 'name',
       cell: (r) => (
         <div className="flex min-w-0 items-center gap-3">
-          <RestaurantAvatar restaurant={r} />
-          <div className="min-w-0"><div className="truncate font-medium">{r.name}</div><div className="truncate text-xs text-muted-foreground">{r.slug}</div></div>
+          <RestaurantAvatar restaurant={r} className={r.status === 'suspended' ? 'opacity-50 grayscale' : undefined} />
+          <div className="min-w-0">
+            <div className="max-w-36 truncate xl:max-w-64 font-semibold">{r.name}</div>
+            <div className="max-w-36 truncate xl:max-w-64 text-caption text-muted-foreground">{r.category} · {r.slug}</div>
+          </div>
         </div>
       ),
     },
-    { key: 'owner', header: t('sa.restaurants.colOwner'), cell: (r) => r.owner_name },
-    { key: 'category', header: t('sa.restaurants.colCategory'), cell: (r) => r.category },
-    { key: 'plan', header: t('sa.restaurants.colPlan'), cell: (r) => <span className="capitalize">{r.plan_code}</span> },
     { key: 'status', header: t('sa.restaurants.colStatus'), cell: (r) => <StatusBadge status={r.status} /> },
-    { key: 'orders', header: t('sa.restaurants.colOrders'), sortKey: 'orders', className: 'tnum', cell: (r) => formatNumber(r.orders_count) },
-    { key: 'created', header: t('sa.restaurants.colCreated'), sortKey: 'created_at', className: 'tnum', cell: (r) => formatDate(r.created_at) },
+    { key: 'plan', header: t('sa.restaurants.colPlan'), cell: (r) => <span className="inline-block rounded-md border px-1.5 py-0.5 text-caption font-medium capitalize">{r.plan_code}</span> },
+    { key: 'owner', header: t('sa.restaurants.colOwner'), cell: (r) => r.owner_name },
+    { key: 'orders', header: t('sa.restaurants.colOrders'), sortKey: 'orders', className: 'tnum text-right', cell: (r) => <span className="tnum font-semibold"><span className="font-normal text-muted-foreground md:hidden">{t('sa.restaurants.colOrders')}: </span>{formatNumber(r.orders_count)}</span> },
+    { key: 'created', header: t('sa.restaurants.colCreated'), sortKey: 'created_at', className: 'hidden tnum text-muted-foreground xl:table-cell', cell: (r) => <span className="tnum text-muted-foreground">{formatDate(r.created_at)}</span> },
   ]
 
   return (
@@ -57,30 +62,36 @@ export default function RestaurantsPage() {
       <PageHeader title={t('nav.restaurants')} />
       <DataTableToolbar key={resetKey} defaultValue={values.q} onSearchChange={(q) => set({ q })} placeholder={t('sa.restaurants.searchPlaceholder')}>
         <FilterSelect label={t('sa.filters.status')} value={values.status} onChange={(status) => set({ status })}
+          className="min-w-0 flex-1 sm:w-44 sm:flex-none"
           options={[{ value: 'all', label: t('sa.filters.allStatuses') }, ...RESTAURANT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]} />
         <FilterSelect label={t('sa.filters.plan')} value={values.plan} onChange={(plan) => set({ plan })}
+          className="min-w-0 flex-1 sm:w-44 sm:flex-none"
           options={[{ value: 'all', label: t('sa.filters.allPlans') }, ...(plans.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />
       </DataTableToolbar>
-      <DataTable
-        columns={columns} rows={data?.items} rowKey={(r) => r.id} isLoading={isLoading} isError={isError} onRetry={() => refetch()}
-        sort={{ key: values.sort, dir: values.dir as 'asc' }} onSort={(s) => set({ sort: s.key, dir: s.dir })}
-        onRowClick={(r) => nav(`/platform/restaurants/${r.id}`)} rowLabel={(r) => r.name}
-        filtered={isFiltered} onClearFilters={() => clear()}
-        emptyTitle={t('sa.restaurants.emptyTitle')} emptyDescription={t('sa.restaurants.emptyText')}
-        pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
-        actions={(r) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label={t('sa.table.rowActions', { name: r.name })}>
-              <MoreHorizontal className="size-4" aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => nav(`/platform/restaurants/${r.id}`)}><Eye /> {t('sa.restaurants.view')}</DropdownMenuItem>
-              {canSuspend(r) && <DropdownMenuItem disabled={!manage} title={manage ? undefined : t('sa.adm.noPerm')} onClick={() => setAction({ id: r.id, name: r.name, mode: 'suspend' })}><PauseCircle /> {t('sa.restaurants.suspend')}</DropdownMenuItem>}
-              {canReactivate(r) && <DropdownMenuItem disabled={!manage} title={manage ? undefined : t('sa.adm.noPerm')} onClick={() => setAction({ id: r.id, name: r.name, mode: 'reactivate' })}><PlayCircle /> {t('sa.restaurants.reactivate')}</DropdownMenuItem>}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      />
+      {/* The phone card's labelled grid is flattened into a compact line (labels stay for screen readers). */}
+      <div className={cn(COMPACT_LIST, 'max-xl:[&_:is(td,th)]:px-2')}>
+        <DataTable
+          columns={columns} rows={data?.items} rowKey={(r) => r.id} isLoading={isLoading} isError={isError} onRetry={() => refetch()}
+          rowClassName={(r) => (r.status === 'suspended' ? 'border-destructive/40 bg-destructive/5 hover:bg-destructive/10' : undefined)}
+          sort={{ key: values.sort, dir: values.dir as 'asc' }} onSort={(s) => set({ sort: s.key, dir: s.dir })}
+          onRowClick={(r) => nav(`/platform/restaurants/${r.id}`)} rowLabel={(r) => r.name}
+          filtered={isFiltered} onClearFilters={() => clear()}
+          emptyTitle={t('sa.restaurants.emptyTitle')} emptyDescription={t('sa.restaurants.emptyText')}
+          pagination={{ page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage }}
+          actions={(r) => (
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex size-9 items-center justify-center rounded-lg hover:bg-muted" aria-label={t('sa.table.rowActions', { name: r.name })}>
+                <MoreHorizontal className="size-4" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => nav(`/platform/restaurants/${r.id}`)}><Eye /> {t('sa.restaurants.view')}</DropdownMenuItem>
+                {canSuspend(r) && <DropdownMenuItem disabled={!manage} title={manage ? undefined : t('sa.adm.noPerm')} onClick={() => setAction({ id: r.id, name: r.name, mode: 'suspend' })}><PauseCircle /> {t('sa.restaurants.suspend')}</DropdownMenuItem>}
+                {canReactivate(r) && <DropdownMenuItem disabled={!manage} title={manage ? undefined : t('sa.adm.noPerm')} onClick={() => setAction({ id: r.id, name: r.name, mode: 'reactivate' })}><PlayCircle /> {t('sa.restaurants.reactivate')}</DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        />
+      </div>
       <StatusDialog action={action} onClose={() => setAction(null)} />
     </>
   )

@@ -134,6 +134,7 @@ body.theme-restaurant .theme-admin {
 /* Admin light (opt-in via useAdminTheme: class "light" on <html>, or on the .theme-admin element).
    Gold FILLS stay #d6a85c with dark text; gold TEXT uses --primary-text (6.6:1 on white). */
 html.light,
+html.light .theme-admin,
 .theme-admin.light,
 html.light body.theme-restaurant,
 html.light body.theme-restaurant .theme-admin {

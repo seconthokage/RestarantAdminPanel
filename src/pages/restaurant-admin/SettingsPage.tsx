@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -24,6 +25,15 @@ export default function SettingsPage() {
   const allowed = TABS.filter((x) => (x === 'branding' ? branding : settings))
   const param = sp.get('tab')
   const tab: Tab = allowed.find((x) => x === param) ?? allowed[0]
+  const [dirty, setDirty] = useState<Partial<Record<Tab, boolean>>>({})
+  const mark = useCallback((x: Tab, v: boolean) => setDirty((d) => (!!d[x] === v ? d : { ...d, [x]: v })), [])
+  const onDirty = {
+    profile: useCallback((v: boolean) => mark('profile', v), [mark]),
+    branding: useCallback((v: boolean) => mark('branding', v), [mark]),
+    hours: useCallback((v: boolean) => mark('hours', v), [mark]),
+    delivery: useCallback((v: boolean) => mark('delivery', v), [mark]),
+    notifications: useCallback((v: boolean) => mark('notifications', v), [mark]),
+  }
 
   const title = <PageHeader title={t('rnav.settings')} />
   if (error) return <>{title}<QueryError error={error} onRetry={() => refetch()} /></>
@@ -34,15 +44,23 @@ export default function SettingsPage() {
     <>
       {title}
       <Tabs value={tab} onValueChange={(v) => setSp((p) => { const n = new URLSearchParams(p); n.set('tab', String(v)); return n }, { replace: true })}>
-        <TabsList className="max-w-full overflow-x-auto">
-          {allowed.map((x) => <TabsTrigger key={x} value={x}>{t(`r.settings.tabs.${x}` as TKey)}</TabsTrigger>)}
-        </TabsList>
-        <div className="pt-4">
-          {settings && <TabsContent value="profile"><ProfileTab key={r.updated_at} restaurant={r} canEdit /></TabsContent>}
-          {branding && <TabsContent value="branding"><BrandingTab key={r.updated_at} restaurant={r} canEdit canProfile={settings} /></TabsContent>}
-          {settings && <TabsContent value="hours"><HoursTab key={r.updated_at} restaurant={r} canEdit /></TabsContent>}
-          {settings && <TabsContent value="delivery"><DeliveryTab key={r.updated_at} restaurant={r} canEdit /></TabsContent>}
-          {settings && <TabsContent value="notifications"><NotifyTab key={r.updated_at} restaurant={r} canEdit /></TabsContent>}
+        <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+          <TabsList className="h-auto min-h-9 gap-0.5">
+            {allowed.map((x) => (
+              <TabsTrigger key={x} value={x}>
+                {t(`r.settings.tabs.${x}` as TKey)}
+                {dirty[x] && <><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" /><span className="sr-only">({t('dr.settings.tabUnsaved')})</span></>}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        {/* Panels stay mounted so unsaved edits survive a tab switch; each is re-created only when its own saved data changes. */}
+        <div className="pt-3">
+          {settings && <TabsContent keepMounted value="profile"><ProfileTab key={JSON.stringify([r.name, r.slug, r.description, r.address, r.phone, r.email, r.social_links])} restaurant={r} canEdit onDirty={onDirty.profile} /></TabsContent>}
+          {branding && <TabsContent keepMounted value="branding"><BrandingTab key={JSON.stringify([r.logo_url, r.cover_image_url, r.primary_color, r.secondary_color])} restaurant={r} canEdit canProfile={settings} onDirty={onDirty.branding} /></TabsContent>}
+          {settings && <TabsContent keepMounted value="hours"><HoursTab key={JSON.stringify(r.opening_hours)} restaurant={r} canEdit onDirty={onDirty.hours} /></TabsContent>}
+          {settings && <TabsContent keepMounted value="delivery"><DeliveryTab key={JSON.stringify(r.delivery)} restaurant={r} canEdit onDirty={onDirty.delivery} /></TabsContent>}
+          {settings && <TabsContent keepMounted value="notifications"><NotifyTab key={JSON.stringify(r.notifications)} restaurant={r} canEdit onDirty={onDirty.notifications} /></TabsContent>}
         </div>
       </Tabs>
     </>

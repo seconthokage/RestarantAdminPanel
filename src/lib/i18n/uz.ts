@@ -1,5 +1,7 @@
 import { cUz } from './c.uz'
 import { dUz } from './d.uz'
+import { drUz } from './dr.uz'
+import { dsUz } from './ds.uz'
 import { oUz } from './o.uz'
 import { rUz } from './r.uz'
 import { saUz } from './sa.uz'
@@ -223,4 +225,6 @@ export const uz = {
   o: oUz,
   c: cUz,
   d: dUz,
+  dr: drUz,
+  ds: dsUz,
 } as const
