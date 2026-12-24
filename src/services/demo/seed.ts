@@ -39,6 +39,13 @@ export interface DemoDb {
 const DAY = 86_400_000
 const WEEKDAYS: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
+/** Shipped cover per restaurant type: the wide covers, or a dish photo where it fits better. */
+const COVER: Record<string, string> = {
+  Milliy: 'covers/milliy', Italyan: 'covers/italyan', Pitsa: 'covers/italyan', Kofexona: 'covers/kafe', Kafe: 'dishes/sirniki', Yevropa: 'covers/kafe',
+  Mangal: 'dishes/shashlik', 'Fast food': 'dishes/burger', Osiyo: 'dishes/lagmon', Nonvoyxona: 'dishes/somsa', Salatlar: 'dishes/sezar',
+  Yapon: 'covers/kafe', 'Dengiz mahsulotlari': 'covers/kafe',
+}
+
 export function slugify(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
@@ -137,7 +144,7 @@ export function buildSeed(now = Date.now()): DemoDb {
     const planIdx = i === 0 ? 2 : pick(planWeights)
     const plan = plans[planIdx]
     const r: Restaurant = {
-      id: uuid(), name, slug: slugify(name), logo_url: null, cover_image_url: null,
+      id: uuid(), name, slug: slugify(name), logo_url: null, cover_image_url: `/food/${COVER[category]}.webp`,
       description: `${name}: ${category.toLowerCase()} taomlari.`,
       primary_color: color, secondary_color: '#F8F6F0',
       address: `${pick(CITIES)}, ${pick(['Navoiy', 'Amir Temur', 'Mustaqillik', 'Bobur'])} koʻchasi ${int(1, 120)}`,

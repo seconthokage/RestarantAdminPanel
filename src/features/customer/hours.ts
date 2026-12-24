@@ -5,6 +5,9 @@ const WEEKDAYS: Weekday[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 const TZ_OFFSET_MS = 5 * 3_600_000
 const mins = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5))
 
+/** Today's weekday in the restaurant's timezone. */
+export const weekdayAt = (now = Date.now()): Weekday => WEEKDAYS[new Date(now + TZ_OFFSET_MS).getUTCDay()]
+
 export interface NextOpening { dayOffset: number; weekday: Weekday; time: string }
 
 /** Next time the restaurant opens: today (if it has not opened yet), tomorrow or a later weekday. null if it never opens. */

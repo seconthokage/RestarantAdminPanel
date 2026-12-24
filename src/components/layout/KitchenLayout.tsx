@@ -25,7 +25,7 @@ export function KitchenLayout() {
         <div className="flex items-center gap-3 text-sm">
           <ThemeToggle className="hidden sm:inline-flex" />
           <span className="hidden text-muted-foreground sm:inline">{user?.full_name}</span>
-          <Button variant="ghost" size="sm" onClick={() => { signOut(); nav('/login') }}><LogOut /> {t('common.signOut')}</Button>
+          <Button variant="ghost" className="h-11" onClick={() => { signOut(); nav('/login') }}><LogOut /> {t('common.signOut')}</Button>
         </div>
       </header>
       <main className="flex-1 p-4 sm:p-6"><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></main>

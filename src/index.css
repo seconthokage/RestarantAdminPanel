@@ -186,45 +186,57 @@ html.light body.theme-restaurant .theme-admin {
   --chart-2-line: #7a7e86;
 }
 
-/* Modern Light (customer) */
+/* Dasturxon at dusk (customer): 60% espresso, 30% clay-brown surfaces and cream text, 10% saffron. Pomegranate is rare. */
 .theme-customer {
-  color-scheme: light;
+  color-scheme: dark;
   --radius: 0.5rem;
-  --background: #f8f6f0;
-  --foreground: #242424;
-  --card: #ffffff;
-  --card-foreground: #242424;
-  --popover: #ffffff;
-  --popover-foreground: #242424;
-  --primary: #263c2d;
-  --primary-foreground: #f8f6f0;
-  --secondary: #efece3;
-  --secondary-foreground: #242424;
-  --muted: #efece3;
-  --muted-foreground: #5f5f5a;
-  --accent: #d99a50;
-  --accent-foreground: #242424;
-  --destructive: #b83a3a;
-  --border: rgba(36, 36, 36, 0.1);
-  --input: rgba(36, 36, 36, 0.14);
-  --ring: #263c2d;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #242424;
-  --success: #2a7d56;
-  --info: #3d6aa3;
-  --cta: #d99a50;
-  --cta-foreground: #242424;
-  --scroll-thumb: rgba(36, 36, 36, 0.2);
-  --surface-2: #f3f0e8;
-  --sunken: #efece3;
-  --primary-text: #263c2d;
-  --warning: #9a6200;
-  --tint: #e9efe6;
-  --tint-warm: #f6e9d6;
-  --chart-grid: rgba(36, 36, 36, 0.08);
-  --chart-axis: #5f5f5a;
-  --chart-cursor: rgba(36, 36, 36, 0.25);
-  --chart-dim: rgba(38, 60, 45, 0.3);
+  --background: #1a120e;
+  --foreground: #f7ead6;
+  --card: #2b1e17;
+  --card-foreground: #f7ead6;
+  --popover: #2b1e17;
+  --popover-foreground: #f7ead6;
+  --primary: #f2ab33;
+  --primary-foreground: #20130a;
+  --secondary: #3a2a1f;
+  --secondary-foreground: #f7ead6;
+  --muted: #3a2a1f;
+  --muted-foreground: #c5ad90;
+  --accent: #f2ab33;
+  --accent-foreground: #20130a;
+  --destructive: #ff9480;
+  --border: rgba(247, 234, 214, 0.12);
+  --input: rgba(247, 234, 214, 0.2);
+  --ring: #f2ab33;
+  --sidebar: #2b1e17;
+  --sidebar-foreground: #f7ead6;
+  --success: #8fd19e;
+  --info: #9cc0ee;
+  --cta: #f2ab33;
+  --cta-foreground: #20130a;
+  --scroll-thumb: rgba(247, 234, 214, 0.22);
+  --surface-2: #36261d;
+  --sunken: #120c09;
+  --primary-text: #f2ab33;
+  --warning: #f2ab33;
+  --tint: #35251b;
+  --tint-warm: #44301a;
+  --pomegranate: #8a2a1c; /* fills only, always with cream text (7:1) */
+  --chart-grid: rgba(247, 234, 214, 0.08);
+  --chart-axis: #c5ad90;
+  --chart-cursor: rgba(247, 234, 214, 0.25);
+  --chart-dim: rgba(242, 171, 51, 0.35);
+}
+body.theme-customer { background: #1a120e; }
+
+/* Ikat (atlas) accents: a stepped-diamond ribbon and a faint weave for pomegranate blocks. */
+.theme-customer .ikat-band {
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='14'%3E%3Cpath fill='%23f2ab33' d='M14 0h4v2h4v2h4v2h4v2h-4v2h-4v2h-4v2h-4v-2h-4v-2H6V8H2V6h4V4h4V2h4z'/%3E%3Cpath fill='%23b8432c' d='M42 2h4v2h4v2h4v2h-4v2h-4v2h-4v-2h-4V8h-4V6h4V4h4z'/%3E%3C/svg%3E") repeat-x center / 56px 14px;
+}
+.theme-customer .ikat-weave {
+  background-color: var(--pomegranate);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='64'%3E%3Cpath fill='%23f7ead6' fill-opacity='.06' d='M22 4h4v4h4v4h4v4h4v4h4v4h-4v4h-4v4h-4v4h-4v4h-4v-4h-4v-4h-4v-4h-4v-4H6v-4h4v-4h4v-4h4V8h4z'/%3E%3C/svg%3E");
 }
 
 /* Toasts sit above the sticky cart bar on customer pages. */
@@ -232,6 +244,14 @@ body.theme-customer [data-sonner-toaster] {
   --offset: 5.5rem;
   --mobile-offset: 5.5rem;
 }
+
+/* Add-to-cart feedback: the stepper and its number pop into place. */
+@keyframes pop {
+  0% { transform: scale(0.82); }
+  60% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+.pop { animation: pop 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 /* ---- Motion tokens ---------------------------------------------------------
    150-250 ms, exponential ease-out, transform/opacity only. Everything below is
@@ -380,3 +400,14 @@ body.theme-restaurant [data-slot="table-head"] { color: var(--primary-text); }
 body.theme-restaurant [data-slot="table-header"] tr { border-color: var(--border); }
 /* The one gold filter control: the selected tab / range. */
 body.theme-restaurant [data-slot="tabs-trigger"][data-active] { background: var(--accent); color: var(--accent-foreground); }
+
+/* Customer site: sections settle in as they are scrolled to (where scroll-driven animations exist). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .theme-customer .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 140px; }
+  }
+}
+@keyframes reveal {
+  from { opacity: 0.25; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}

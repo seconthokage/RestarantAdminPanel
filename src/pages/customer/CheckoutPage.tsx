@@ -10,7 +10,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { ListSkeleton } from '@/features/customer/Bits'
+import { ListSkeleton, pageTitle, panel } from '@/features/customer/Bits'
 import { Choice } from '@/features/customer/Choice'
 import { useCartPricing, useDocTitle } from '@/features/customer/hooks'
 import { bestPromotion } from '@/features/promotions/policy'
@@ -44,7 +44,7 @@ export default function CheckoutPage() {
   if (!slug || lines.length === 0) {
     return (
       <div className="py-12">
-        <h1 className="text-4xl tracking-tight text-primary sm:text-5xl">{t('c.cart.empty')}</h1>
+        <h1 className={pageTitle}>{t('c.cart.empty')}</h1>
         <Link to="/restaurants" className={cn(buttonVariants(), 'mt-6 h-11 px-5 text-base')}>{t('c.cart.toRestaurants')}</Link>
       </div>
     )
@@ -126,11 +126,12 @@ function CheckoutForm({ slug, restaurant, items, subtotal, hasUnavailable, promo
   const typeReg = register('type', { onChange: (e) => useCartStore.getState().setType(e.target.value as FormValues['type']) })
 
   return (
-    <div className="max-w-xl">
-      <h1 className="text-4xl tracking-tight text-primary sm:text-5xl">{t('c.checkout.title')}</h1>
+    <div>
+      <h1 className={pageTitle}>{t('c.checkout.title')}</h1>
       <p className="mt-1 text-muted-foreground"><span className="font-semibold text-foreground">{restaurant.name}</span> · <Link to="/cart" className="inline-flex min-h-11 items-center underline underline-offset-4">{t('c.checkout.editCart')}</Link></p>
 
-      <form onSubmit={onSubmit} noValidate className="mt-4 space-y-6">
+      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-6 lg:grid-cols-[1fr_23rem] lg:items-start">
+        <div className={cn(panel, 'space-y-6')}>
         <fieldset className="space-y-2">
           <legend className="mb-2 font-semibold">{t('c.checkout.type')}</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -147,23 +148,26 @@ function CheckoutForm({ slug, restaurant, items, subtotal, hasUnavailable, promo
 
         {delivery && (
           <div className="space-y-4">
-            <Field id="name" label={t('c.checkout.name')} error={err('name')}><Input id="name" autoComplete="name" className="h-11 bg-card" {...invalid('name')} {...register('name')} /></Field>
+            <Field id="name" label={t('c.checkout.name')} error={err('name')}><Input id="name" autoComplete="name" className="h-11 bg-tint" {...invalid('name')} {...register('name')} /></Field>
             <Field id="phone" label={t('c.checkout.phone')} error={err('phone')}>
-              <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" className="h-11 bg-card" {...invalid('phone')} {...register('phone', { onChange: (e) => setValue('phone', formatPhone(e.target.value), { shouldValidate: isSubmitted }) })} value={phone} />
+              <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" className="h-11 bg-tint" {...invalid('phone')} {...register('phone', { onChange: (e) => setValue('phone', formatPhone(e.target.value), { shouldValidate: isSubmitted }) })} value={phone} />
             </Field>
-            <Field id="address" label={t('c.checkout.address')} error={err('address')}><Input id="address" autoComplete="street-address" className="h-11 bg-card" {...invalid('address')} {...register('address')} /></Field>
-            <Field id="instructions" label={t('c.checkout.instructions')} optional={t('c.checkout.optional')}><Textarea id="instructions" rows={2} className="bg-card" {...register('instructions')} /></Field>
+            <Field id="address" label={t('c.checkout.address')} error={err('address')}><Input id="address" autoComplete="street-address" className="h-11 bg-tint" {...invalid('address')} {...register('address')} /></Field>
+            <Field id="instructions" label={t('c.checkout.instructions')} optional={t('c.checkout.optional')}><Textarea id="instructions" rows={2} className="bg-tint" {...register('instructions')} /></Field>
             <p className="tnum text-sm text-muted-foreground">
               {t('c.checkout.minOrder', { amount: formatMoney(restaurant.delivery.min_order) })} · {t('c.checkout.fee', { amount: formatMoney(restaurant.delivery.fee) })}
               {restaurant.delivery.eta_minutes > 0 && ` · ${t('c.checkout.eta', { n: restaurant.delivery.eta_minutes })}`}
             </p>
           </div>
         )}
-        <Field id="notes" label={t('c.checkout.notes')} optional={t('c.checkout.optional')}><Textarea id="notes" rows={2} className="bg-card" {...register('notes')} /></Field>
+        <Field id="notes" label={t('c.checkout.notes')} optional={t('c.checkout.optional')}><Textarea id="notes" rows={2} className="bg-tint" {...register('notes')} /></Field>
         {delivery && <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 accent-primary" {...register('remember')} />{t('c.checkout.remember')}</label>}
 
-        <section aria-label={t('c.checkout.summary')} className="rounded-2xl bg-tint p-5">
-          <h2 className="text-xl">{t('c.checkout.summary')}</h2>
+        </div>
+
+        <div className="space-y-4 lg:sticky lg:top-4">
+        <section aria-label={t('c.checkout.summary')} className={panel}>
+          <h2 className="text-2xl">{t('c.checkout.summary')}</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {items.map(({ line, product, lineTotal }) => (
               <li key={line.productId} className="flex items-baseline gap-2"><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{line.quantity} × {product?.name ?? t('c.cart.unavailable')}</span><span className="tnum">{formatMoney(lineTotal)}</span></li>
@@ -173,16 +177,17 @@ function CheckoutForm({ slug, restaurant, items, subtotal, hasUnavailable, promo
             <div className="flex justify-between text-sm"><dt>{t('c.cart.subtotal')}</dt><dd className="tnum">{formatMoney(subtotal)}</dd></div>
             {discount > 0 && <div className="flex justify-between text-sm"><dt>{t('c.cart.discount')}</dt><dd className="tnum">−{formatMoney(discount)}</dd></div>}
             {fee > 0 && <div className="flex justify-between text-sm"><dt>{t('c.cart.deliveryFee')}</dt><dd className="tnum">{formatMoney(fee)}</dd></div>}
-            <div className="flex justify-between border-t pt-2 text-lg font-bold"><dt>{t('c.cart.total')}</dt><dd className="tnum">{formatMoney(subtotal - discount + fee)}</dd></div>
+            <div className="flex justify-between border-t pt-3 text-xl font-bold"><dt>{t('c.cart.total')}</dt><dd className="tnum">{formatMoney(subtotal - discount + fee)}</dd></div>
           </dl>
           <p className="mt-3 text-sm text-muted-foreground">{t('c.checkout.payment')}</p>
         </section>
 
         {submitError && <p role="alert" className="rounded-2xl border border-destructive/40 bg-card p-3 text-sm text-destructive">{submitError}</p>}
         {reason && <p role="status" id="checkout-reason" className="text-sm">{reason}</p>}
-        <Button type="submit" disabled={isSubmitting || blocked} aria-describedby={reason ? 'checkout-reason' : undefined} className="h-12 w-full rounded-full bg-cta px-6 text-base font-semibold text-cta-foreground hover:bg-cta/90 sm:w-auto">
+        <Button type="submit" disabled={isSubmitting || blocked} aria-describedby={reason ? 'checkout-reason' : undefined} className="h-12 w-full rounded-full bg-cta px-6 text-base font-semibold text-cta-foreground hover:bg-cta/90">
           {isSubmitting ? t('c.checkout.submitting') : t('c.checkout.submit')}
         </Button>
+        </div>
       </form>
     </div>
   )

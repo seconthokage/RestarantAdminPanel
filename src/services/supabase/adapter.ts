@@ -2,6 +2,7 @@
 // resolve the caller from the JWT. This file only names the function, maps errors, and converts stored image paths <-> public URLs.
 import { isValidImageDataUrl } from '@/lib/image'
 import { acceptSchema } from '@/features/administrators/schemas'
+import type { Restaurant } from '@/types/db'
 import { ForbiddenError, InvitationInvalid, RuleError, type InvitationInvalidReason } from '../errors'
 import type { InvitationListItem, InvitationView, InviteResult, MyPermissions, OrdersApi, PlatformApi, PublicApi, RestaurantApi } from '../types'
 
@@ -63,7 +64,10 @@ export function createApis(b: Backend): { api: PlatformApi; restaurantApi: Resta
     submitApplication: (input) => call('public_apply', { input }),
     listApplications: (p) => call('platform_applications', p),
     getApplicationCounts: () => call('platform_application_counts'),
-    approveApplication: (id) => call('platform_application_approve', { id }),
+    approveApplication: async (id) => {
+      const r = await call<{ restaurant: Restaurant; invitation: InvitationListItem; token: string }>('platform_application_approve', { id })
+      return { restaurant: r.restaurant, ...invited(r) }
+    },
     rejectApplication: (id, reason) => call('platform_application_reject', { id, reason }),
     listPlans: () => call('platform_plans'),
     savePlan: (plan) => call('platform_plan_save', { plan }),

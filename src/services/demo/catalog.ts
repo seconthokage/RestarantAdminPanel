@@ -34,6 +34,18 @@ const POOLS: Record<string, Pool> = {
   ],
 }
 
+/** Photos in public/food/dishes (sources in docs/PHOTOS.md). */
+const PHOTOS: Record<string, string> = {
+  'Palov': 'palov', 'Lagʻmon': 'lagmon', 'Manti (5 dona)': 'manti', 'Shashlik (qoʻy goʻshti)': 'shashlik', 'Somsa': 'somsa',
+  'Norin': 'norin', 'Mastava': 'mastava', 'Dimlama': 'dimlama', 'Burger klassik': 'burger', 'Chizburger': 'chizburger',
+  'Hot-dog': 'hot-dog', 'Kartoshka fri': 'kartoshka-fri', 'Lavash tovuqli': 'lavash-tovuqli', 'Pitsa Margarita': 'pitsa-margarita', 'Pitsa Pepperoni': 'pitsa-pepperoni',
+  'Pasta Karbonara': 'pasta-karbonara', 'Qora choy': 'qora-choy', 'Kofe amerikano': 'kofe-amerikano', 'Kapuchino': 'kapuchino', 'Uy limonadi': 'limonad',
+  'Coca-Cola 0.5 L': 'coca-cola', 'Yangi sharbat': 'sharbat', 'Ayron': 'ayron', 'Chizkeyk': 'chizkeyk', 'Tiramisu': 'tiramisu',
+  'Medovik': 'medovik', 'Muzqaymoq': 'muzqaymoq', 'Napoleon': 'napoleon', 'Baklava': 'baklava', 'Sezar': 'sezar',
+  'Yunon salati': 'yunon-salati', 'Achichuk': 'achichuk', 'Olivye': 'olivye', 'Vinegret': 'vinegret', 'Omlet': 'omlet',
+  'Sirniki': 'sirniki', 'Bliniy': 'bliniy', 'Granola': 'granola', 'Tuxumli tost': 'tuxumli-tost',
+}
+
 const SETS: Record<string, string[]> = {
   Milliy: ['Milliy taomlar', 'Salatlar', 'Ichimliklar', 'Desertlar'],
   Mangal: ['Milliy taomlar', 'Salatlar', 'Ichimliklar', 'Desertlar'],
@@ -76,7 +88,7 @@ export function buildCatalog(restaurants: Restaurant[], now = Date.now()) {
       const created = new Date(now - int(5, 200) * 86_400_000).toISOString()
       products.push({
         id: uuid(), restaurant_id: r.id, category_id: cat.id, name: item[0], description: item[1],
-        price: Math.round((item[2] * (0.92 + rnd() * 0.25)) / 1000) * 1000, image_url: null,
+        price: Math.round((item[2] * (0.92 + rnd() * 0.25)) / 1000) * 1000, image_url: `/food/dishes/${PHOTOS[item[0]]}.webp`,
         is_available: rnd() > 0.1, is_popular: rnd() < 0.28, created_at: created, updated_at: created,
       })
     }

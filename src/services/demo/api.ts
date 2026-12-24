@@ -1,9 +1,10 @@
-import type { Notification, Profile, Restaurant, RestaurantApplication, SubscriptionPlan } from '@/types/db'
+import type { AdministratorInvitation, Notification, Profile, Restaurant, RestaurantApplication, SubscriptionPlan } from '@/types/db'
 import type { PlatformApi, Range, SeriesPoint, SortDir } from '../types'
 import { dayRows, type DayRow } from './stats'
 import { slugify } from './seed'
 import { actorRef, db, getActor, makeLog, paginate, q, requirePlatform, requireSuperAdmin, state, uid, wait } from './auth'
-import { adminMethods } from './admins'
+import { adminMethods, issue, toItem, urlFor } from './admins'
+import { ROLE_DEFAULTS } from '@/features/administrators/permissions'
 import { z } from 'zod'
 import { applicationSchema } from '@/features/applications/schemas'
 import { hasPlatformPerm } from '@/features/administrators/permissions'
@@ -228,6 +229,11 @@ export const demoApi: PlatformApi = {
       opening_hours: d.restaurants[0].opening_hours, social_links: {}, status: 'active', category: app.category,
       owner_id: owner.id, plan_id: free.id, created_at: now, updated_at: now,
     }
+    const me = getActor()
+    const { inv, token } = await issue({
+      id: uid(), email: app.email, role: 'restaurant_owner', restaurant_id: restaurant.id, permissions: [...ROLE_DEFAULTS.restaurant_owner], token_hash: '', status: 'pending',
+      invited_by: me.profile.id, invited_by_name: me.name, expires_at: '', created_at: now, accepted_at: null, revoked_at: null,
+    } satisfies AdministratorInvitation)
     state().setDb((s) => ({
       ...s,
       profiles: [owner, ...s.profiles],
@@ -236,8 +242,9 @@ export const demoApi: PlatformApi = {
       subscriptions: [{ id: uid(), restaurant_id: restaurant.id, plan_id: free.id, status: 'trialing', current_period_start: now, current_period_end: new Date(Date.now() + 30 * DAY).toISOString() }, ...s.subscriptions],
       applications: s.applications.map((a): RestaurantApplication => a.id === id ? { ...a, status: 'approved', reviewed_by: getActor().profile.id, reviewed_at: now } : a),
       activity: [logEntry('restaurant.approved', 'restaurant', restaurant.id, restaurant.id, { name: restaurant.name }), ...s.activity],
+      invitations: [inv, ...s.invitations],
     }))
-    return restaurant
+    return { restaurant, invitation: toItem(inv), inviteUrl: urlFor(token) }
   },
 
   async rejectApplication(id, reason) {

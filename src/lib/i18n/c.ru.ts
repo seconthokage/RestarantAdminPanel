@@ -2,7 +2,7 @@ import type { cUz } from './c.uz'
 import type { Dict } from './types'
 
 export const cRu: Dict<typeof cUz> = {
-  nav: { restaurants: 'Рестораны', cart: 'Корзина', profile: 'Профиль', staff: 'Для сотрудников ресторанов', main: 'Главное меню', cartAria: 'Корзина, блюд: {n}', skip: 'Перейти к содержимому' },
+  nav: { restaurants: 'Рестораны', cart: 'Корзина', profile: 'Профиль', staff: 'Для сотрудников ресторанов', photos: 'Авторы фото', main: 'Главное меню', cartAria: 'Корзина, блюд: {n}', skip: 'Перейти к содержимому' },
   home: {
     title: 'Главная', searchLabel: 'Название ресторана', searchPlaceholder: 'Название ресторана', searchButton: 'Найти',
     openNow: 'Открыто сейчас', openNowEmpty: 'Сейчас нет открытых ресторанов. Можно посмотреть меню и заказать позже.', all: 'Все рестораны',
@@ -30,6 +30,8 @@ export const cRu: Dict<typeof cUz> = {
     closedNotice: 'Ресторан сейчас закрыт. {opens}. Меню доступно для просмотра, заказ временно отключён.',
     notFoundTitle: 'Ресторан не найден', notFoundText: 'Ссылка неверна или ресторан сейчас не активен на платформе.', add: 'Добавить', addAria: 'Добавить в корзину: {name}',
     quantity: 'Количество', increase: 'Увеличить', decrease: 'Уменьшить', limitLines: 'В корзине не больше 30 позиций', loadError: 'Не удалось загрузить меню', delivering: 'Доставка',
+    about: 'Адрес, контакты и время работы', contactLink: 'Адрес и контакты', findRoute: 'Проложить маршрут', yandexMaps: 'Яндекс Карты', weekHours: 'Часы работы по дням', today: 'сегодня', dayOff: 'Выходной',
+    fee: 'Стоимость доставки', minOrder: 'Минимальный заказ', free: 'Бесплатно',
   },
   cart: {
     title: 'Корзина', backToMenu: 'Вернуться в меню', empty: 'Корзина пуста', emptyHint: 'Выберите ресторан и добавьте блюда.', toRestaurants: 'К ресторанам',

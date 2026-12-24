@@ -68,6 +68,8 @@ export type InvitationStatus = AdministratorInvitation['status']
 export type InvitationListItem = Omit<AdministratorInvitation, 'token_hash'> & { restaurant_name: string | null }
 export interface InviteInput { email: string; role: InvitableRole; restaurantId: string | null; permissions: string[] }
 export interface InviteResult { invitation: InvitationListItem; inviteUrl: string }
+/** Approving an application creates the restaurant and the owner's invitation; the link is returned only here. */
+export interface ApprovalResult extends InviteResult { restaurant: Restaurant }
 export interface InvitationView { email: string; role: InvitableRole; restaurant_name: string | null; expires_at: string; status: 'pending' }
 export interface MyPermissions {
   /** The caller's own fresh profile. */
@@ -91,7 +93,7 @@ export interface PlatformApi {
   submitApplication(input: ApplicationInput): Promise<void>
   listApplications(p: PageParams & { status?: RestaurantApplication['status'] | 'all'; search?: string }): Promise<Page<RestaurantApplication>>
   getApplicationCounts(): Promise<Record<RestaurantApplication['status'], number>>
-  approveApplication(id: string): Promise<Restaurant>
+  approveApplication(id: string): Promise<ApprovalResult>
   rejectApplication(id: string, reason: string): Promise<void>
   listPlans(): Promise<SubscriptionPlan[]>
   savePlan(plan: SubscriptionPlan): Promise<SubscriptionPlan>

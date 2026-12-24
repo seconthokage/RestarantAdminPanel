@@ -25,7 +25,7 @@ async function join(inviter: Session, email: string, name: string, role: 'platfo
 async function openRestaurant(name: string, email: string) {
   await t.client(guest, email).api.submitApplication({ restaurant_name: name, owner_name: 'Ega Bir', email, phone: '+998901112233', city: 'Toshkent', address: 'Amir Temur 1', category: 'Milliy', message: '' })
   const { items } = await c(s.root).api.listApplications({ status: 'pending', search: email })
-  const r = await c(s.root).api.approveApplication(items[0].id)
+  const { restaurant: r } = await c(s.root).api.approveApplication(items[0].id)
   const inv = (await c(s.root).api.listInvitations({ search: email })).items[0]
   const { inviteUrl } = await c(s.root).api.resendInvitation(inv.id)
   const owner: Session = { sub: await t.addUser(email, 'Ega Bir') }

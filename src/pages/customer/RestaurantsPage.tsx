@@ -12,7 +12,7 @@ import { useT } from '@/hooks/useT'
 import { cn } from '@/lib/utils'
 
 const DEFAULTS = { q: '', category: '', open: '', sort: 'popular' }
-const select = 'h-11 w-full rounded-full border border-input bg-card px-4 text-base'
+const select = 'h-11 w-full rounded-full border border-input bg-tint px-4 text-base'
 
 export default function RestaurantsPage() {
   const { t } = useT()
@@ -31,12 +31,12 @@ export default function RestaurantsPage() {
 
   return (
     <div>
-      <h1 className="text-4xl tracking-tight text-primary sm:text-5xl">{t('c.list.title')}</h1>
-      <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-6 grid gap-3 sm:grid-cols-[1fr_12rem_12rem]">
+      <h1 className="text-4xl tracking-tight sm:text-6xl">{t('c.list.title')}</h1>
+      <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-6 grid gap-3 rounded-3xl bg-card p-3 sm:grid-cols-[1fr_12rem_12rem] sm:p-4">
         <div className="relative">
           <label htmlFor="rl-q" className="sr-only">{t('c.list.search')}</label>
           <Search className="pointer-events-none absolute left-4 top-3.5 size-4 text-muted-foreground" aria-hidden />
-          <Input id="rl-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('c.list.search')} autoComplete="off" className="h-11 rounded-full bg-card pl-10" />
+          <Input id="rl-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('c.list.search')} autoComplete="off" className="h-11 rounded-full bg-tint pl-10" />
         </div>
         <div>
           <label htmlFor="rl-cat" className="sr-only">{t('c.list.category')}</label>
@@ -53,7 +53,7 @@ export default function RestaurantsPage() {
           </select>
         </div>
         <button type="button" aria-pressed={openOnly} onClick={() => set({ open: openOnly ? '' : '1' })}
-          className={cn('flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium sm:col-span-3 sm:w-fit', openOnly ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card')}>
+          className={cn('flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium sm:col-span-3 sm:w-fit', openOnly ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-tint')}>
           <span aria-hidden className={cn('flex size-4 items-center justify-center rounded-sm border', openOnly ? 'border-current' : 'border-foreground/50')}>{openOnly && <Check className="size-3" />}</span>{t('c.list.openOnly')}
         </button>
       </form>

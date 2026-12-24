@@ -5,6 +5,7 @@ import { ErrorState } from '@/components/shared/ErrorState'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AboutBlock } from '@/features/customer/AboutBlock'
 import { DishCard } from '@/features/customer/DishCard'
 import { useAddToCart, useDocTitle, useMenu, useResolvedTable } from '@/features/customer/hooks'
 import { nextOpening } from '@/features/customer/hours'
@@ -22,7 +23,7 @@ function NotFound() {
   useDocTitle(t('c.rest.notFoundTitle'))
   return (
     <div className="py-16">
-      <h1 className="text-3xl font-bold tracking-tight">{t('c.rest.notFoundTitle')}</h1>
+      <h1 className="text-3xl tracking-tight">{t('c.rest.notFoundTitle')}</h1>
       <p className="mt-2 max-w-md text-muted-foreground">{t('c.rest.notFoundText')}</p>
       <Link to="/restaurants" className={`${buttonVariants()} mt-6 h-11 px-5 text-base`}>{t('c.nav.restaurants')}</Link>
     </div>
@@ -85,7 +86,7 @@ export default function RestaurantPublicPage() {
   const hasMenu = data.products.length > 0
 
   return (
-    <div style={themeStyle(rest.primary_color, rest.secondary_color)} className="-mx-4 min-h-[60vh] bg-background px-4 pb-6 pt-4 text-foreground sm:mx-0 sm:rounded-3xl sm:px-8 sm:pt-6">
+    <div style={themeStyle(rest.primary_color, rest.secondary_color)} className="-mx-4 min-h-[60vh] bg-background px-4 pb-10 pt-4 text-foreground sm:mx-0 sm:rounded-3xl sm:px-8 sm:pt-6 sm:ring-1 sm:ring-border">
       <RestaurantHeader r={rest} />
 
       {tableParam && table.data && (
@@ -100,19 +101,19 @@ export default function RestaurantPublicPage() {
         </div>
       )}
       {!canOrder && (
-        <div role="status" className="mt-5 flex items-start gap-3 rounded-2xl bg-tint-warm px-4 py-3 text-sm">
+        <div role="status" className="mt-5 flex items-start gap-3 rounded-2xl border border-primary/50 bg-tint-warm px-4 py-3 text-sm">
           <UtensilsCrossed className="mt-0.5 size-4 shrink-0" aria-hidden />{t('c.rest.closedNotice', { opens: opensText(t, nextOpening(rest.opening_hours)) })}
         </div>
       )}
 
       {data.promotions.length > 0 && (
-        <section aria-label={t('c.promo.title')} className="mt-5 rounded-2xl bg-tint-warm px-5 py-4">
-          <h2 className="text-xl">{t('c.promo.title')}</h2>
-          <ul className="mt-1 space-y-1 text-sm">
+        <section aria-label={t('c.promo.title')} className="ikat-weave mt-6 rounded-2xl px-5 py-5">
+          <h2 className="text-2xl">{t('c.promo.title')}</h2>
+          <ul className="mt-2 space-y-2">
             {data.promotions.map((p) => (
               <li key={p.id}>
-                <span className="font-semibold">−{p.discount_percent}%</span> {p.title}
-                <span className="text-muted-foreground">
+                <span className="tnum mr-1 inline-block rounded-full bg-primary px-2.5 font-bold text-primary-foreground">−{p.discount_percent}%</span> <span className="font-semibold">{p.title}</span>
+                <span className="text-sm text-foreground/80">
                   {p.min_order > 0 && ` · ${t('c.promo.from', { amount: formatMoney(p.min_order) })}`}
                   {p.order_type !== 'all' && ` · ${t(p.order_type === 'delivery' ? 'c.promo.deliveryOnly' : 'c.promo.dineInOnly')}`}
                 </span>
@@ -122,27 +123,29 @@ export default function RestaurantPublicPage() {
         </section>
       )}
 
-      <h2 className="mt-10 text-3xl tracking-tight text-(--brand-ink)">{t('c.rest.menu')}</h2>
+      {/* The sticky section bar lives only as long as the menu. */}
+      <div>
+      <h2 className="mt-12 text-4xl tracking-tight">{t('c.rest.menu')}</h2>
       {!hasMenu ? <p className="py-8 text-muted-foreground">{t('c.rest.emptyMenu')}</p> : (
         <>
-          <div className="relative mt-3 mb-4">
+          <div className="relative mt-4 mb-3 max-w-xl">
             <label htmlFor="dish-search" className="sr-only">{t('c.rest.searchDish')}</label>
-            <Search className="pointer-events-none absolute left-4 top-3.5 size-4 text-muted-foreground" aria-hidden />
-            <Input id="dish-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('c.rest.searchDish')} autoComplete="off" className="h-11 rounded-full bg-card pl-10" />
+            <Search className="pointer-events-none absolute left-4 top-4 size-4 text-muted-foreground" aria-hidden />
+            <Input id="dish-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('c.rest.searchDish')} autoComplete="off" className="h-12 rounded-full bg-card pl-10" />
           </div>
-          <MenuNav items={sections.map((s) => ({ id: s.id, name: s.name }))} />
+          <MenuNav items={sections.map((s) => ({ id: s.id, name: s.name, image: s.products.find((p) => p.image_url)?.image_url }))} />
           {sections.length === 0 && <p className="py-8 text-muted-foreground" role="status">{t('c.rest.noDishes')}</p>}
           {sections.map((s) => (
-            <section key={s.id} id={sectionId(s.id)} aria-labelledby={`h-${s.id}`} className="scroll-mt-16 pt-8">
-              <h3 id={`h-${s.id}`} className="font-display mb-4 text-2xl tracking-tight text-(--brand-ink)">{s.name}</h3>
-              <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            <section key={s.id} id={sectionId(s.id)} aria-labelledby={`h-${s.id}`} className="scroll-mt-20 pt-10">
+              <h3 id={`h-${s.id}`} className="font-display mb-4 text-3xl tracking-tight text-(--brand-ink)">{s.name}</h3>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {s.products.map((p, pi) => {
                   const q = qtyOf(p.id)
                   return (
                     <DishCard key={p.id} index={pi} name={p.name} description={p.description} price={p.price} imageUrl={p.image_url}>
                       {q > 0
                         ? <QtyStepper value={q} label={p.name} onChange={(n) => (n > q ? add(p.id) : setQuantity(p.id, n))} />
-                        : <Button type="button" variant="outline" disabled={!canOrder} aria-label={t('c.rest.addAria', { name: p.name })} onClick={() => add(p.id)} className="h-11 gap-1.5 rounded-full border-primary/30 bg-tint px-5 text-base font-semibold text-(--brand-ink,var(--primary)) hover:bg-primary hover:text-primary-foreground"><Plus className="size-4" aria-hidden />{t('c.rest.add')}</Button>}
+                        : <Button type="button" disabled={!canOrder} aria-label={t('c.rest.addAria', { name: p.name })} onClick={() => add(p.id)} className="h-11 gap-1.5 rounded-full px-5 text-base font-semibold"><Plus className="size-4" aria-hidden />{t('c.rest.add')}</Button>}
                     </DishCard>
                   )
                 })}
@@ -151,6 +154,9 @@ export default function RestaurantPublicPage() {
           ))}
         </>
       )}
+      </div>
+
+      <AboutBlock r={rest} />
     </div>
   )
 }

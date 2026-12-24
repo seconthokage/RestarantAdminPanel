@@ -22,12 +22,12 @@ async function sha256Hex(s: string) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 const newToken = () => b64url(crypto.getRandomValues(new Uint8Array(32)))
-const urlFor = (token: string) => `${location.origin}/invite?token=${token}`
+export const urlFor = (token: string) => `${location.origin}/invite?token=${token}`
 
 const effStatus = (i: AdministratorInvitation): InvitationStatus =>
   i.status === 'pending' && new Date(i.expires_at).getTime() <= Date.now() ? 'expired' : i.status
 
-function toItem(i: AdministratorInvitation): InvitationListItem {
+export function toItem(i: AdministratorInvitation): InvitationListItem {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { token_hash: _omit, ...rest } = i
   return { ...rest, status: effStatus(i), restaurant_name: i.restaurant_id ? db().restaurants.find((r) => r.id === i.restaurant_id)?.name ?? null : null }
@@ -68,7 +68,7 @@ function assertCanManageAll(a: Actor, userId: string) {
   return profile
 }
 
-async function issue(inv: AdministratorInvitation): Promise<{ inv: AdministratorInvitation; token: string }> {
+export async function issue(inv: AdministratorInvitation): Promise<{ inv: AdministratorInvitation; token: string }> {
   const token = newToken()
   return { inv: { ...inv, token_hash: await sha256Hex(token), expires_at: new Date(Date.now() + INVITE_TTL_DAYS * DAY).toISOString() }, token }
 }

@@ -1,4 +1,4 @@
-import { SearchX } from 'lucide-react'
+import { CircleCheck, SearchX } from 'lucide-react'
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { DataTableToolbar } from '@/components/shared/DataTableToolbar'
@@ -9,10 +9,13 @@ import { PanelSkeleton } from '@/components/shared/Skeletons'
 import { TablePagination } from '@/components/shared/TablePagination'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useListParams } from '@/hooks/useListParams'
 import { useT } from '@/hooks/useT'
+import { InviteLinkPanel } from '@/features/administrators/InviteLinkPanel'
+import { INVITE_TTL_DAYS } from '@/features/administrators/schemas'
 import { AgeLabel } from '@/features/applications/AgeLabel'
 import { ApplicationDetail } from '@/features/applications/ApplicationDetail'
 import { useApplicationCounts, useApplications, useApproveApplication, useRejectApplication } from '@/features/applications/hooks'
@@ -33,6 +36,7 @@ export default function ApplicationsPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   // The target is pinned when the dialog opens, so a background refetch can never retarget a decision.
   const [confirm, setConfirm] = useState<{ mode: 'approve' | 'reject'; app: RestaurantApplication } | null>(null)
+  const [approved, setApproved] = useState<{ name: string; email: string; url: string } | null>(null)
   const counts = useApplicationCounts()
   const { data, isLoading, isError, refetch } = useApplications({ status: tab, search: values.q, page, pageSize: PAGE_SIZE })
   const approve = useApproveApplication()
@@ -154,7 +158,10 @@ export default function ApplicationsPage() {
         open={confirm?.mode === 'approve'} onOpenChange={(o) => !o && setConfirm(null)}
         title={t('sa.applications.approveTitle', { name: confirm?.app.restaurant_name ?? '' })} description={t('sa.applications.approveText')}
         confirmLabel={t('sa.applications.approve')}
-        onConfirm={() => decide(confirm!.app, () => approve.mutateAsync(confirm!.app.id))}
+        onConfirm={() => decide(confirm!.app, async () => {
+          const r = await approve.mutateAsync(confirm!.app.id)
+          setApproved({ name: r.restaurant.name, email: r.invitation.email, url: r.inviteUrl })
+        })}
       />
       <ConfirmDialog
         open={confirm?.mode === 'reject'} onOpenChange={(o) => !o && setConfirm(null)} destructive requireReason
@@ -162,6 +169,18 @@ export default function ApplicationsPage() {
         confirmLabel={t('sa.applications.reject')}
         onConfirm={(reason) => decide(confirm!.app, () => reject.mutateAsync({ id: confirm!.app.id, reason }))}
       />
+      {/* A stray click outside must not throw away a link that is shown only once. */}
+      <Dialog open={!!approved} disablePointerDismissal onOpenChange={(o) => { if (!o) setApproved(null) }}>
+        <DialogContent className="sm:max-w-lg [&>[data-slot=dialog-close]]:pointer-coarse:size-11">
+          <DialogHeader>
+            <DialogTitle className="flex items-start gap-2 pr-8 leading-snug [overflow-wrap:anywhere]">
+              <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />{t('sa.applications.linkTitle', { name: approved?.name ?? '' })}
+            </DialogTitle>
+            <DialogDescription>{t('sa.applications.linkText', { days: INVITE_TTL_DAYS })}</DialogDescription>
+          </DialogHeader>
+          {approved && <div className="-mx-4 -mb-4 min-w-0"><InviteLinkPanel url={approved.url} email={approved.email} onDone={() => setApproved(null)} /></div>}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

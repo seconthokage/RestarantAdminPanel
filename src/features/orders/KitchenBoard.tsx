@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { QueryError } from '@/components/shared/QueryError'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useRestaurantPerms } from '@/features/restaurant/hooks'
+import { OrderStatusBadge } from '@/features/restaurant/OrderStatusBadge'
 import { useT } from '@/hooks/useT'
 import { cn } from '@/lib/utils'
 import type { OrderDetail } from '@/services/types'
@@ -39,34 +41,84 @@ function Elapsed({ minutes }: { minutes: number }) {
   )
 }
 
-function KitchenCard({ o, now, perms, busy, fading, onAct }: { o: OrderDetail; now: number; perms: string[]; busy: boolean; fading?: boolean; onAct: (o: OrderDetail, s: OrderStatus) => void }) {
+const orderPlace = (t: ReturnType<typeof useT>['t'], o: OrderDetail) => (o.type === 'dine_in' ? (o.table_name ?? t('o.type.dine_in')) : t('o.type.delivery'))
+const minutesSince = (now: number, at: string) => Math.max(0, Math.floor((now - new Date(at).getTime()) / 60_000))
+/** The big button: the next step, only when this person may take it. */
+function mainAction(o: OrderDetail, perms: string[]) {
+  const next = primaryNext(o)
+  return next && ACTION[next] && allowedNextStatuses(o, perms).includes(next) ? next : null
+}
+
+function NewFlag() {
   const { t } = useT()
-  const minutes = Math.max(0, Math.floor((now - new Date(o.created_at).getTime()) / 60_000))
-  const main = primaryNext(o)
-  const canMain = !!main && allowedNextStatuses(o, perms).includes(main) && !!ACTION[main]
+  return <span className="rounded-lg bg-accent px-2.5 py-1 text-base font-bold text-accent-foreground">{t('o.status.new')}</span>
+}
+
+function Lines({ o, large }: { o: OrderDetail; large?: boolean }) {
   return (
-    <article
-      aria-label={t('o.orders.orderNo', { n: o.number })}
-      className={cn('rise rounded-2xl border bg-card p-4 text-card-foreground', minutes >= LATE_MIN ? 'border-destructive/60 bg-destructive/5' : minutes >= WARN_MIN && 'border-warning/50', fading && 'pointer-events-none animate-out fade-out duration-1000 fill-mode-forwards motion-reduce:hidden')}
-    >
-      <header className="flex items-start justify-between gap-2">
-        <div>
-          <div className="tnum text-4xl font-bold tracking-tight text-primary-text">#{o.number}</div>
-          <div className="text-lg font-medium">{o.type === 'dine_in' ? (o.table_name ?? t('o.type.dine_in')) : t('o.type.delivery')}</div>
-        </div>
-        <Elapsed minutes={minutes} />
-      </header>
-      <ul className="mt-3 space-y-2">
+    <>
+      <ul className={large ? 'divide-y' : 'mt-3 space-y-2'}>
         {o.items.map((i) => (
-          <li key={i.id} className="text-xl leading-snug">
+          <li key={i.id} className={large ? 'py-3 text-2xl leading-snug [overflow-wrap:anywhere]' : 'text-xl leading-snug'}>
             <span className="tnum font-bold">{i.quantity}×</span> {i.name_snapshot}
-            {i.notes && <div className="mt-1 flex items-start gap-1.5 rounded-md bg-accent px-2 py-1 text-base text-accent-foreground"><MessageSquareWarning className="mt-0.5 size-4 shrink-0" aria-hidden />{i.notes}</div>}
+            {i.notes && <div className={cn('mt-1 flex items-start gap-1.5 rounded-md bg-accent px-2 py-1 text-accent-foreground', large ? 'text-xl' : 'text-base')}><MessageSquareWarning className="mt-0.5 size-4 shrink-0" aria-hidden />{i.notes}</div>}
           </li>
         ))}
       </ul>
-      {o.notes && <div className="mt-3 flex items-start gap-1.5 rounded-md bg-accent px-2 py-1.5 text-base font-medium text-accent-foreground"><MessageSquareWarning className="mt-0.5 size-4 shrink-0" aria-hidden />{o.notes}</div>}
-      {canMain && main ? (
-        <Button className="mt-4 h-16 w-full text-xl font-semibold" disabled={busy} onClick={() => onAct(o, main)}>{t(ACTION[main]!)}</Button>
+      {o.notes && <div className={cn('mt-3 flex items-start gap-1.5 rounded-md bg-accent px-2 py-1.5 font-medium text-accent-foreground [overflow-wrap:anywhere]', large ? 'text-xl' : 'text-base')}><MessageSquareWarning className="mt-0.5 size-4 shrink-0" aria-hidden />{o.notes}</div>}
+    </>
+  )
+}
+
+/** Everything about one ticket, readable from across the kitchen. */
+function KitchenDetail({ o, now, perms, busy, onAct }: { o: OrderDetail; now: number; perms: string[]; busy: boolean; onAct: (o: OrderDetail, s: OrderStatus) => void }) {
+  const { t, formatDate } = useT()
+  const main = mainAction(o, perms)
+  return (
+    <>
+      <DialogHeader className="pr-12">
+        <DialogTitle className="tnum text-4xl font-bold text-primary-text">#{o.number}</DialogTitle>
+        <DialogDescription className="text-2xl font-semibold text-foreground">{orderPlace(t, o)}</DialogDescription>
+      </DialogHeader>
+      <div className="flex flex-wrap items-center gap-2">
+        {o.status === 'new' ? <NewFlag /> : <OrderStatusBadge status={o.status} />}
+        <Elapsed minutes={minutesSince(now, o.created_at)} />
+        <span className="tnum text-base text-muted-foreground">{formatDate(o.created_at, true)}</span>
+      </div>
+      <div className="min-h-0 overflow-y-auto"><Lines o={o} large /></div>
+      {main ? (
+        <Button className="h-16 w-full text-xl font-semibold" disabled={busy} onClick={() => onAct(o, main)}>{t(ACTION[main]!)}</Button>
+      ) : (
+        <p className="text-base text-muted-foreground">{o.status === 'new' ? t('o.kitchen.waitingAccept') : o.status === 'ready' ? t('o.kitchen.waitingPickup') : ''}</p>
+      )}
+    </>
+  )
+}
+
+function KitchenCard({ o, now, perms, busy, fading, onAct, onOpen }: { o: OrderDetail; now: number; perms: string[]; busy: boolean; fading?: boolean; onAct: (o: OrderDetail, s: OrderStatus) => void; onOpen: (id: string) => void }) {
+  const { t } = useT()
+  const minutes = minutesSince(now, o.created_at)
+  const main = mainAction(o, perms)
+  return (
+    <article
+      aria-label={t('o.orders.orderNo', { n: o.number })}
+      className={cn('rise relative rounded-2xl border bg-card p-4 text-card-foreground', minutes >= LATE_MIN ? 'border-destructive/60 bg-destructive/5' : minutes >= WARN_MIN && 'border-warning/50', o.status === 'new' && 'border-accent ring-2 ring-accent', fading && 'pointer-events-none animate-out fade-out duration-1000 fill-mode-forwards motion-reduce:hidden')}
+    >
+      {/* Covers the whole ticket, so a tap anywhere opens it; the action button sits above. */}
+      <button type="button" className="absolute inset-0 cursor-pointer rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring" aria-label={t('o.kitchen.open', { n: o.number })} onClick={() => onOpen(o.id)} />
+      <header className="flex items-start justify-between gap-2">
+        <div>
+          <div className="tnum text-4xl font-bold tracking-tight text-primary-text">#{o.number}</div>
+          <div className="text-lg font-medium">{orderPlace(t, o)}</div>
+        </div>
+        <div className="flex flex-col items-end gap-1.5">
+          <Elapsed minutes={minutes} />
+          {o.status === 'new' && <NewFlag />}
+        </div>
+      </header>
+      <Lines o={o} />
+      {main ? (
+        <Button className="relative z-10 mt-4 h-16 w-full text-xl font-semibold" disabled={busy} onClick={() => onAct(o, main)}>{t(ACTION[main]!)}</Button>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">{o.status === 'new' ? t('o.kitchen.waitingAccept') : o.status === 'ready' ? t('o.kitchen.waitingPickup') : ''}</p>
       )}
@@ -81,6 +133,7 @@ export function KitchenBoard() {
   const update = useUpdateOrderStatus()
   const now = useNow(30_000)
   const [tab, setTab] = useState<Col>('queue')
+  const [openId, setOpenId] = useState<string | null>(null)
   const perms = ['orders.manage', 'kitchen.update'].filter((p) => can(p as 'orders.manage'))
 
   // "Ready" cards fade out once the order is served / completed (it disappears from the board query).
@@ -109,11 +162,12 @@ export function KitchenBoard() {
     if (!rows.length && !ghosts.length) return <EmptyState icon={c.icon} title={t(`o.kitchen.empty_${c.id}`)} />
     return (
       <div className="space-y-3">
-        {rows.map((o) => <KitchenCard key={o.id} o={o} now={now} perms={perms} busy={update.isPending} onAct={act} />)}
-        {ghosts.map((o) => <KitchenCard key={`g-${o.id}`} o={o} now={now} perms={perms} busy fading onAct={act} />)}
+        {rows.map((o) => <KitchenCard key={o.id} o={o} now={now} perms={perms} busy={update.isPending} onAct={act} onOpen={setOpenId} />)}
+        {ghosts.map((o) => <KitchenCard key={`g-${o.id}`} o={o} now={now} perms={perms} busy fading onAct={act} onOpen={setOpenId} />)}
       </div>
     )
   }
+  const opened = data.find((o) => o.id === openId)
   const title = (c: (typeof COLS)[number]) => <>{t(`o.kitchen.col_${c.id}`)} <span className="tnum opacity-70">({listOf(c).length})</span></>
 
   return (
@@ -128,12 +182,22 @@ export function KitchenBoard() {
       </div>
       <div className="lg:hidden">
         <Tabs value={tab} onValueChange={(v) => setTab(v as Col)} className="mb-3">
-          <TabsList className="w-full">
-            {COLS.map((c) => <TabsTrigger key={c.id} value={c.id} className="flex-1 text-base">{title(c)}</TabsTrigger>)}
+          <TabsList className="h-auto w-full group-data-horizontal/tabs:h-auto">
+            {COLS.map((c) => <TabsTrigger key={c.id} value={c.id} className="min-h-11 flex-1 text-base whitespace-normal">{title(c)}</TabsTrigger>)}
           </TabsList>
         </Tabs>
         {body(COLS.find((c) => c.id === tab)!)}
       </div>
+      <Dialog open={!!openId} onOpenChange={(v) => { if (!v) setOpenId(null) }}>
+        <DialogContent className="flex max-h-[92dvh] max-w-[calc(100%-1rem)] flex-col p-4 sm:max-w-2xl sm:p-6 [&>[data-slot=dialog-close]]:size-11">
+          {opened ? <KitchenDetail o={opened} now={now} perms={perms} busy={update.isPending} onAct={act} /> : (
+            <>
+              <DialogTitle className="sr-only">{t('rnav.kitchen')}</DialogTitle>
+              <EmptyState icon={PackageCheck} title={t('o.kitchen.gone')} />
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

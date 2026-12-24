@@ -19,6 +19,7 @@ export const oRu: Dict<typeof oUz> = {
   kitchen: {
     col_queue: 'Новые', col_preparing: 'Готовятся', col_ready: 'Готовы', empty_queue: 'Новых заказов нет', empty_preparing: 'Нет заказов в работе', empty_ready: 'Нет готовых заказов',
     minutes: '{n} мин', slow: 'Задерживается', late: 'Сильная задержка', waitingAccept: 'Ждёт принятия', waitingPickup: 'Ждёт выдачи',
+    open: 'Подробности заказа #{n}', gone: 'Этот заказ уже ушёл из очереди кухни',
   },
   tables: {
     created: 'Стол добавлен', updated: 'Стол обновлён', deleted: 'Стол удалён', add: 'Добавить стол', edit: 'Редактировать стол', name: 'Название стола', capacity: 'Количество мест', save: 'Сохранить',

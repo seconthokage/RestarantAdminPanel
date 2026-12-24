@@ -31,7 +31,7 @@ export function useApproveApplication() {
   const done = useInvalidateAfterReview()
   return useMutation({
     mutationFn: (id: string) => api.approveApplication(id),
-    onSuccess: (restaurant) => {
+    onSuccess: ({ restaurant }) => {
       toast.success(t('sa.applications.approved', { name: restaurant.name }), {
         action: { label: t('sa.applications.openRestaurant'), onClick: () => nav(`/platform/restaurants/${restaurant.id}`) },
       })

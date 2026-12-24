@@ -1,6 +1,6 @@
 // Customer site strings (Uzbek default). Uzbek apostrophes: U+02BB and U+02BC.
 export const cUz = {
-  nav: { restaurants: 'Restoranlar', cart: 'Savat', profile: 'Profil', staff: 'Restoran xodimlari uchun', main: 'Asosiy menyu', cartAria: 'Savat, {n} ta taom', skip: 'Asosiy qismga oʻtish' },
+  nav: { restaurants: 'Restoranlar', cart: 'Savat', profile: 'Profil', staff: 'Restoran xodimlari uchun', photos: 'Foto mualliflari', main: 'Asosiy menyu', cartAria: 'Savat, {n} ta taom', skip: 'Asosiy qismga oʻtish' },
   home: {
     title: 'Bosh sahifa', searchLabel: 'Restoran nomi', searchPlaceholder: 'Restoran nomi', searchButton: 'Qidirish',
     openNow: 'Hozir ochiq', openNowEmpty: 'Hozir ochiq restoran yoʻq. Menyularni koʻrib, keyinroq buyurtma berishingiz mumkin.', all: 'Barcha restoranlar',
@@ -28,6 +28,8 @@ export const cUz = {
     closedNotice: 'Restoran hozir yopiq. {opens}. Menyuni oʻqishingiz mumkin, buyurtma berish vaqtincha oʻchirilgan.',
     notFoundTitle: 'Restoran topilmadi', notFoundText: 'Havola notoʻgʻri yoki restoran hozir platformada faol emas.', add: 'Qoʻshish', addAria: '{name}ni savatga qoʻshish',
     quantity: 'Miqdor', increase: 'Koʻpaytirish', decrease: 'Kamaytirish', limitLines: 'Savatda 30 tadan ortiq qator boʻlmasin', loadError: 'Menyuni yuklab boʻlmadi', delivering: 'Yetkazib berish',
+    about: 'Manzil, aloqa va ish vaqti', contactLink: 'Manzil va aloqa', findRoute: 'Yoʻl topish', yandexMaps: 'Yandex Maps', weekHours: 'Haftalik ish vaqti', today: 'bugun', dayOff: 'Dam olish',
+    fee: 'Yetkazib berish narxi', minOrder: 'Minimal buyurtma', free: 'Bepul',
   },
   cart: {
     title: 'Savat', backToMenu: 'Menyuga qaytish', empty: 'Savat boʻsh', emptyHint: 'Restoran tanlab, taom qoʻshing.', toRestaurants: 'Restoranlarni koʻrish',

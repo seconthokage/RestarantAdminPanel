@@ -16,6 +16,7 @@ export const oUz = {
   kitchen: {
     col_queue: 'Yangi', col_preparing: 'Tayyorlanmoqda', col_ready: 'Tayyor', empty_queue: 'Yangi buyurtma yoʻq', empty_preparing: 'Tayyorlanayotgan buyurtma yoʻq', empty_ready: 'Tayyor buyurtma yoʻq',
     minutes: '{n} daq', slow: 'Kechikmoqda', late: 'Juda kech', waitingAccept: 'Qabul qilinishi kutilmoqda', waitingPickup: 'Olib ketilishi kutilmoqda',
+    open: '#{n} buyurtma tafsilotlari', gone: 'Bu buyurtma oshxona navbatidan chiqdi',
   },
   tables: {
     created: 'Stol qoʻshildi', updated: 'Stol yangilandi', deleted: 'Stol oʻchirildi', add: 'Stol qoʻshish', edit: 'Stolni tahrirlash', name: 'Stol nomi', capacity: 'Oʻrinlar soni', save: 'Saqlash',

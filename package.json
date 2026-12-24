@@ -10,6 +10,7 @@
     "test": "vitest run",
     "preview": "vite preview",
     "db:sql": "node supabase/bundle.mjs",
+    "credits": "node scripts/photo-credits.mjs",
     "dev:live": "vite --mode live"
   },
   "dependencies": {
